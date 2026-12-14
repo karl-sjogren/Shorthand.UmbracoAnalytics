@@ -191,7 +191,8 @@ while you're in it) and pick the **Analytics** dashboard tab. Or go straight to
 
 ## Configuration
 
-All settings live in the `UmbracoAnalytics` section of `appsettings.json`:
+All settings live in the `UmbracoAnalytics` section of `appsettings.json`. The package ships a JSON schema that
+Umbraco adds to the site's `appsettings-schema.json` on build, so editors offer completion and validation for them.
 
 | Setting | Default | Description |
 |---|---|---|

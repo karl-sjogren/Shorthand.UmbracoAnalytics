@@ -1,0 +1,6 @@
+<Project>
+  <!-- Picked up by Umbraco.Cms.Targets, which copies the schema into the site and references it from appsettings-schema.json -->
+  <ItemGroup>
+    <UmbracoJsonSchemaFiles Include="$(MSBuildThisFileDirectory)appsettings-schema.Shorthand.UmbracoAnalytics.json" />
+  </ItemGroup>
+</Project>
