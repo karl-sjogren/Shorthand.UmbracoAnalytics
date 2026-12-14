@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Shorthand.UmbracoAnalytics</PackageId>
+    <Product>Shorthand.UmbracoAnalytics</Product>
+    <Title>Shorthand.UmbracoAnalytics</Title>
+    <Description>Cookieless, privacy friendly analytics for Umbraco. Collects visitors, page views and sessions without third-party services and shows them in the backoffice.</Description>
+    <Authors>Karl-Johan Sjögren</Authors>
+    <RepositoryUrl>https://github.com/karl-sjogren/Shorthand.UmbracoAnalytics/</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/karl-sjogren/Shorthand.UmbracoAnalytics/</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>umbraco umbraco-marketplace analytics statistics privacy cookieless</PackageTags>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- Central package management - no versions -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Umbraco.Cms.Api.Common" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" />
+    <PackageReference Include="Umbraco.Cms.Persistence.EFCore" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" />
+
+    <!--
+      Taken as a direct dependency since the composer registers an OpenAPI document, and the
+      Microsoft.AspNetCore.OpenApi/Microsoft.OpenApi versions must match the host site or the
+      document fails to appear.
+    -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The client sources are built by Vite into wwwroot and Resources, they are not part of the package -->
+    <Content Remove="Client\**" />
+
+    <!-- However make the umbraco-package.json visible to the solution -->
+    <None Include="Client\public\umbraco-package.json" Pack="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Built by the client's tracker build. Without it the script endpoint returns 404 -->
+    <EmbeddedResource Include="Resources\tracker.js" LogicalName="Shorthand.UmbracoAnalytics.tracker.js" Condition="Exists('Resources\tracker.js')" />
+  </ItemGroup>
+
+  <!--
+    The backoffice client and the tracker are built separately with Vite into wwwroot and Resources.
+    Refuse to pack without them, otherwise the package would ship without its backoffice extension
+    or its tracker script.
+  -->
+  <Target Name="EnsureClientBuilt" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)\wwwroot\App_Plugins\ShorthandUmbracoAnalytics\shorthand-umbraco-analytics.js') Or !Exists('$(MSBuildProjectDirectory)\Resources\tracker.js')"
+           Text="The client has not been built. Run 'yarn' and 'yarn build' in src/Shorthand.UmbracoAnalytics/Client before packing." />
+  </Target>
+
+</Project>

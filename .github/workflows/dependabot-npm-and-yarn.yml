@@ -1,0 +1,52 @@
+name: '[Dependabot NPM and Yarn] Build backoffice client'
+
+on:
+  push:
+    branches:
+      - 'dependabot/npm_and_yarn/**'
+
+jobs:
+  client-test:
+    name: Backoffice client tests
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout sources
+      uses: actions/checkout@v7
+
+    - name: Setup Node.js environment
+      uses: actions/setup-node@v7
+      with:
+        node-version: lts/*
+        check-latest: true
+
+    - name: Run Yarn
+      run: yarn --immutable --immutable-cache
+      working-directory: ./src/Shorthand.UmbracoAnalytics/Client
+
+    - name: Run client tests
+      run: yarn test:ci
+      working-directory: ./src/Shorthand.UmbracoAnalytics/Client
+
+  client-build:
+    name: Backoffice client build
+    runs-on: ubuntu-latest
+    needs: [ client-test ]
+
+    steps:
+    - name: Checkout sources
+      uses: actions/checkout@v7
+
+    - name: Setup Node.js environment
+      uses: actions/setup-node@v7
+      with:
+        node-version: lts/*
+        check-latest: true
+
+    - name: Run Yarn
+      run: yarn --immutable --immutable-cache
+      working-directory: ./src/Shorthand.UmbracoAnalytics/Client
+
+    - name: Build client
+      run: yarn build
+      working-directory: ./src/Shorthand.UmbracoAnalytics/Client

@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="ValidateUmbracoMajorVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild">
+    <Error Condition="'$(UmbracoMajorVersion)' != '19'"
+           Text="UmbracoMajorVersion must be 19." />
+  </Target>
+</Project>

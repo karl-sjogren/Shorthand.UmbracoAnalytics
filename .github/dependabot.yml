@@ -1,0 +1,72 @@
+# Please see the documentation for all configuration options:
+# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+
+version: 2
+
+updates:
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
+    groups:
+      roslynator:
+        patterns:
+          - "Roslynator*"
+      ms-codeanalysis:
+        patterns:
+          - "Microsoft.CodeAnalysis*"
+      aspnetcore:
+        patterns:
+          - "Microsoft.AspNetCore*"
+      efcore:
+        patterns:
+          - "Microsoft.EntityFrameworkCore*"
+      ms-extensions:
+        patterns:
+          - "Microsoft.Extensions*"
+      umbraco:
+        patterns:
+          - "Umbraco.Cms*"
+      xunit:
+        patterns:
+          - "xunit*"
+      fakeiteasy:
+        patterns:
+          - "FakeItEasy*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "npm"
+    directory: "/src/Shorthand.UmbracoAnalytics/Client/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
+    ignore:
+      # The backoffice package must match the supported Umbraco major
+      - dependency-name: "@umbraco-cms/backoffice"
+        update-types:
+          - "version-update:semver-major"
+    groups:
+      vite:
+        patterns:
+          - "vite"
+          - "vite-*"
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"

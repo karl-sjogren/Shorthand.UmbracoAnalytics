@@ -1,0 +1,26 @@
+{
+  "name": "shorthand-umbraco-analytics",
+  "packageManager": "yarn@4.19.0",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vite build && vite build --config vite.tracker.config.ts",
+    "build:backoffice": "vite build",
+    "build:tracker": "vite build --config vite.tracker.config.ts",
+    "watch": "tsc && vite build --watch",
+    "test": "vitest run",
+    "test:ci": "vitest run --reporter=default --reporter=github-actions --reporter=junit --outputFile=test-results/junit.xml --coverage --coverage.reporter=text --coverage.reporter=cobertura",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@umbraco-cms/backoffice": "^19.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
+    "lit": "^3.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

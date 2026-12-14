@@ -1,0 +1,14 @@
+{
+  "id": "Shorthand.UmbracoAnalytics",
+  "name": "Shorthand.UmbracoAnalytics",
+  "version": "0.0.0",
+  "allowTelemetry": true,
+  "extensions": [
+    {
+      "name": "Shorthand Umbraco Analytics Bundle",
+      "alias": "Shorthand.UmbracoAnalytics.Bundle",
+      "type": "bundle",
+      "js": "/App_Plugins/ShorthandUmbracoAnalytics/shorthand-umbraco-analytics.js"
+    }
+  ]
+}
