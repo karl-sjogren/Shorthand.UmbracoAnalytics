@@ -241,6 +241,30 @@ dotnet test Shorthand.UmbracoAnalytics.slnx --no-build
 dotnet pack src\Shorthand.UmbracoAnalytics\Shorthand.UmbracoAnalytics.csproj --no-restore
 ```
 
+### Test data
+
+`tools/Shorthand.UmbracoAnalytics.Seeder` fills a database with generated sessions and page views. Use it
+to see how the database and the dashboard cope with realistic volumes. The data has weekday, hourly and
+growth patterns, occasional traffic spikes, a long tail of pages and a plausible mix of sources,
+countries and devices. Only point it at a development database.
+
+```shell
+dotnet run --project tools/Shorthand.UmbracoAnalytics.Seeder -- --connection-string "<connection string>" --days 90 --pageviews 40000 --time-zone Europe/Stockholm
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--connection-string` | `ConnectionStrings:umbracoDbDSN` | The SQL Server database to seed. Without it the Umbraco connection string from user secrets or the environment is used. |
+| `--days` | `90` | Number of days to generate, ending today. Today only gets the part of the day that has passed. |
+| `--pageviews` | `30000` | Total number of page views over all days. |
+| `--time-zone` | `UTC` | Should match the site's `UmbracoAnalytics:TimeZone`, since it decides which day each row belongs to. |
+| `--seed` | random | Makes the generated data repeatable. |
+| `--clear` | `false` | Pass `--clear true` to delete all existing sessions and page views first. |
+| `--umbraco-content` | `true` | Uses the published documents in the database as pages, so the Analytics tab on documents shows data too. Paths follow Umbraco's default routing below the first root. When the database has no Umbraco content, or with `--umbraco-content false`, a made-up blog is used instead. |
+
+The seeder applies the analytics migrations itself, so it also works on an empty database. On LocalDB it
+seeds 40,000 page views in about five seconds, so millions of rows are feasible too.
+
 To add a migration:
 
 ```shell
