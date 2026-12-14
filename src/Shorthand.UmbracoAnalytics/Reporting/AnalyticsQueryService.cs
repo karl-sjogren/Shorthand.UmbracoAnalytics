@@ -45,10 +45,17 @@ internal sealed class AnalyticsQueryService : IAnalyticsQueryService {
                 : GetDailyTimeseriesAsync(context, query, interval, cancellationToken),
             cancellationToken);
 
-    public Task<IReadOnlyList<AnalyticsTopPage>> GetTopPagesAsync(AnalyticsQuery query, int limit, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<AnalyticsTopPage>> GetTopPagesAsync(AnalyticsQuery query, AnalyticsListRequest list, CancellationToken cancellationToken) =>
         _executor.ExecuteAsync<IReadOnlyList<AnalyticsTopPage>>(
             async context => {
-                var rows = await FilterPageviews(context, query)
+                var pageviews = FilterPageviews(context, query);
+
+                var searchPattern = list.GetSearchPattern();
+                if(searchPattern is not null) {
+                    pageviews = pageviews.Where(x => EF.Functions.Like(x.Path, searchPattern, AnalyticsListRequest.LikeEscapeCharacter));
+                }
+
+                var rows = await pageviews
                     .GroupBy(x => new { x.Path, x.ContentKey })
                     .Select(g => new {
                         g.Key.Path,
@@ -60,7 +67,8 @@ internal sealed class AnalyticsQueryService : IAnalyticsQueryService {
                     .OrderByDescending(x => x.Visitors)
                     .ThenByDescending(x => x.Pageviews)
                     .ThenBy(x => x.Path)
-                    .Take(limit)
+                    .Skip(list.Offset)
+                    .Take(list.Limit)
                     .ToListAsync(cancellationToken);
 
                 return rows
@@ -69,11 +77,18 @@ internal sealed class AnalyticsQueryService : IAnalyticsQueryService {
             },
             cancellationToken);
 
-    public Task<IReadOnlyList<AnalyticsBreakdownItem>> GetBreakdownAsync(AnalyticsQuery query, AnalyticsDimension dimension, int limit, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<AnalyticsBreakdownItem>> GetBreakdownAsync(AnalyticsQuery query, AnalyticsDimension dimension, AnalyticsListRequest list, CancellationToken cancellationToken) =>
         _executor.ExecuteAsync<IReadOnlyList<AnalyticsBreakdownItem>>(
             async context => {
-                var rows = await FilterSessions(context, query)
-                    .GroupBy(GetDimensionSelector(dimension))
+                var groups = FilterSessions(context, query).GroupBy(GetDimensionSelector(dimension));
+
+                // Unknown values have no text to match, so a search leaves them out
+                var searchPattern = list.GetSearchPattern();
+                if(searchPattern is not null) {
+                    groups = groups.Where(g => g.Key != null && EF.Functions.Like(g.Key, searchPattern, AnalyticsListRequest.LikeEscapeCharacter));
+                }
+
+                var rows = await groups
                     .Select(g => new {
                         Value = g.Key,
                         Visitors = g.Select(x => x.VisitorHash).Distinct().Count(),
@@ -81,7 +96,9 @@ internal sealed class AnalyticsQueryService : IAnalyticsQueryService {
                     })
                     .OrderByDescending(x => x.Visitors)
                     .ThenByDescending(x => x.Visits)
-                    .Take(limit)
+                    .ThenBy(x => x.Value)
+                    .Skip(list.Offset)
+                    .Take(list.Limit)
                     .ToListAsync(cancellationToken);
 
                 return rows

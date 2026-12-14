@@ -22,6 +22,7 @@ public class AnalyticsController : ManagementApiControllerBase {
     internal const int MaxHourlyRangeDays = 7;
     internal const int DefaultLimit = 10;
     internal const int MaxLimit = 100;
+    internal const int MaxSearchLength = 200;
 
     private readonly IAnalyticsQueryService _queryService;
 
@@ -71,12 +72,18 @@ public class AnalyticsController : ManagementApiControllerBase {
     [HttpGet("pages")]
     [ProducesResponseType<IReadOnlyList<AnalyticsTopPage>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetTopPagesAsync([FromQuery] DateOnly from, [FromQuery] DateOnly to, [FromQuery] int? limit, CancellationToken cancellationToken) {
-        if((ValidateRange(from, to) ?? ValidateLimit(limit)) is { } error) {
+    public async Task<IActionResult> GetTopPagesAsync(
+            [FromQuery] DateOnly from,
+            [FromQuery] DateOnly to,
+            [FromQuery] int? limit,
+            [FromQuery] int? offset,
+            [FromQuery] string? search,
+            CancellationToken cancellationToken) {
+        if((ValidateRange(from, to) ?? ValidateList(limit, offset, search)) is { } error) {
             return error;
         }
 
-        return Ok(await _queryService.GetTopPagesAsync(new AnalyticsQuery(from, to), limit ?? DefaultLimit, cancellationToken));
+        return Ok(await _queryService.GetTopPagesAsync(new AnalyticsQuery(from, to), CreateListRequest(limit, offset, search), cancellationToken));
     }
 
     [HttpGet("breakdown")]
@@ -88,12 +95,14 @@ public class AnalyticsController : ManagementApiControllerBase {
             [FromQuery] AnalyticsDimension dimension,
             [FromQuery] Guid? contentKey,
             [FromQuery] int? limit,
+            [FromQuery] int? offset,
+            [FromQuery] string? search,
             CancellationToken cancellationToken) {
-        if((ValidateRange(from, to) ?? ValidateLimit(limit)) is { } error) {
+        if((ValidateRange(from, to) ?? ValidateList(limit, offset, search)) is { } error) {
             return error;
         }
 
-        return Ok(await _queryService.GetBreakdownAsync(new AnalyticsQuery(from, to, contentKey), dimension, limit ?? DefaultLimit, cancellationToken));
+        return Ok(await _queryService.GetBreakdownAsync(new AnalyticsQuery(from, to, contentKey), dimension, CreateListRequest(limit, offset, search), cancellationToken));
     }
 
     [HttpGet("current-visitors")]
@@ -120,10 +129,24 @@ public class AnalyticsController : ManagementApiControllerBase {
         return null;
     }
 
-    private BadRequestObjectResult? ValidateLimit(int? limit) =>
-        limit is < 1 or > MaxLimit
-            ? BadRequestProblem($"The limit must be between 1 and {MaxLimit}.")
-            : null;
+    private static AnalyticsListRequest CreateListRequest(int? limit, int? offset, string? search) =>
+        new(limit ?? DefaultLimit, offset ?? 0, string.IsNullOrWhiteSpace(search) ? null : search.Trim());
+
+    private BadRequestObjectResult? ValidateList(int? limit, int? offset, string? search) {
+        if(limit is < 1 or > MaxLimit) {
+            return BadRequestProblem($"The limit must be between 1 and {MaxLimit}.");
+        }
+
+        if(offset is < 0) {
+            return BadRequestProblem("The offset must not be negative.");
+        }
+
+        if(search?.Length > MaxSearchLength) {
+            return BadRequestProblem($"The search must not be longer than {MaxSearchLength} characters.");
+        }
+
+        return null;
+    }
 
     private BadRequestObjectResult BadRequestProblem(string detail) =>
         BadRequest(new ProblemDetails {

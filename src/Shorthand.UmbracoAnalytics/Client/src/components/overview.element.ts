@@ -1,6 +1,7 @@
 import { css, customElement, html, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import type { PropertyValues } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import { umbOpenModal } from '@umbraco-cms/backoffice/modal';
 import { AnalyticsRepository } from '../api/analytics.repository.ts';
 import type {
   AnalyticsBreakdownItem,
@@ -11,7 +12,10 @@ import type {
   AnalyticsTopPage,
   AnalyticsVisitorTotals
 } from '../api/types.ts';
+import { SHORTHAND_ANALYTICS_LIST_MODAL } from '../list-modal/dialog.token.ts';
+import type { ShorthandAnalyticsListModalData } from '../list-modal/dialog.token.ts';
 import { formatDuration, formatNumber, formatPercent, getChange } from '../shared/format.ts';
+import { toBreakdownItems, toTopPageItems } from '../shared/list-items.ts';
 import { getPeriodRange, getRangeDays, isValidRange, periods } from '../shared/period.ts';
 import type { AnalyticsPeriod, DateRange } from '../shared/period.ts';
 import type { BarListItem } from './bar-list.element.ts';
@@ -70,7 +74,6 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
 
   #repository = new AnalyticsRepository(this);
   #requestId = 0;
-  #regionNames = new Intl.DisplayNames(undefined, { type: 'region' });
 
   protected updated(changedProperties: PropertyValues) {
     super.updated(changedProperties);
@@ -174,49 +177,66 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
   }
 
   #renderTopPages() {
-    const items: BarListItem[] = this._topPages.map(page => ({
-      label: page.path,
-      value: page.visitors,
-      detail: page.averageTimeOnPageSeconds > 0 ? formatDuration(page.averageTimeOnPageSeconds) : undefined
-    }));
+    return this.#renderList(toTopPageItems(this._topPages), {
+      headline: this.localize.term('shorthandAnalytics_topPages'),
+      labelHeading: this.localize.term('shorthandAnalytics_page'),
+      valueHeading: this.localize.term('shorthandAnalytics_timeOnPageAndVisitors'),
+      query: this.#getQuery()
+    });
+  }
 
+  #renderBreakdown(breakdown: Breakdown) {
+    const items = toBreakdownItems(breakdown.dimension, this._breakdowns[breakdown.dimension] ?? [], key => this.localize.term(key));
+
+    return this.#renderList(items, {
+      headline: this.localize.term(breakdown.headlineKey),
+      labelHeading: this.localize.term(breakdown.labelKey),
+      valueHeading: this.localize.term('shorthandAnalytics_visitors'),
+      query: this.#getQuery(),
+      dimension: breakdown.dimension
+    });
+  }
+
+  // A full list can have more values than the box shows, so it gets a way to see all of them
+  #renderList(items: BarListItem[], modalData: ShorthandAnalyticsListModalData) {
     return html`
-      <uui-box headline=${this.localize.term('shorthandAnalytics_topPages')}>
+      <uui-box headline=${modalData.headline}>
+        ${items.length >= listLimit ? html`
+          <uui-button
+            slot="header-actions"
+            compact
+            look="secondary"
+            label=${this.localize.term('shorthandAnalytics_showAll')}
+            @click=${() => this.#openList(modalData)}></uui-button>
+        ` : nothing}
         <shorthand-analytics-bar-list
           .items=${items}
-          labelHeading=${this.localize.term('shorthandAnalytics_page')}
-          valueHeading=${this.localize.term('shorthandAnalytics_timeOnPageAndVisitors')}></shorthand-analytics-bar-list>
+          labelHeading=${modalData.labelHeading}
+          valueHeading=${modalData.valueHeading}></shorthand-analytics-bar-list>
       </uui-box>
     `;
   }
 
-  #renderBreakdown(breakdown: Breakdown) {
-    const items: BarListItem[] = (this._breakdowns[breakdown.dimension] ?? []).map(item => ({
-      label: this.#formatDimensionValue(breakdown.dimension, item.value),
-      value: item.visitors
-    }));
+  #openList(data: ShorthandAnalyticsListModalData) {
+    // The promise rejects when the modal is closed, which is the only way to leave it
+    umbOpenModal(this, SHORTHAND_ANALYTICS_LIST_MODAL, { data }).catch(() => undefined);
+  }
 
-    return html`
-      <uui-box headline=${this.localize.term(breakdown.headlineKey)}>
-        <shorthand-analytics-bar-list
-          .items=${items}
-          labelHeading=${this.localize.term(breakdown.labelKey)}
-          valueHeading=${this.localize.term('shorthandAnalytics_visitors')}></shorthand-analytics-bar-list>
-      </uui-box>
-    `;
+  #getQuery(): AnalyticsQuery {
+    return { ...this._range, contentKey: this.contentKey };
   }
 
   async #load() {
     const requestId = ++this.#requestId;
-    const query: AnalyticsQuery = { ...this._range, contentKey: this.contentKey };
+    const query = this.#getQuery();
     this._loading = true;
 
     const [summary, visitorTotals, timeseries, topPages, ...breakdownResults] = await Promise.all([
       this.#repository.getSummary(query),
       this.#repository.getVisitorTotals(this.contentKey),
       this.#repository.getTimeseries(query, this.#getInterval()),
-      this.contentKey ? Promise.resolve([]) : this.#repository.getTopPages(query, listLimit),
-      ...breakdowns.map(breakdown => this.#repository.getBreakdown(query, breakdown.dimension, listLimit))
+      this.contentKey ? Promise.resolve([]) : this.#repository.getTopPages(query, { limit: listLimit }),
+      ...breakdowns.map(breakdown => this.#repository.getBreakdown(query, breakdown.dimension, { limit: listLimit }))
     ]);
 
     // A newer period was picked while this one loaded
@@ -239,18 +259,6 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
     }
 
     return days > 92 ? 'Month' : 'Day';
-  }
-
-  #formatDimensionValue(dimension: AnalyticsDimension, value: string | null): string {
-    if(value === null) {
-      return this.localize.term(dimension === 'Source' ? 'shorthandAnalytics_direct' : 'shorthandAnalytics_unknown');
-    }
-
-    if(dimension === 'Country') {
-      return this.#regionNames.of(value) ?? value;
-    }
-
-    return value;
   }
 
   #onPeriodChange(event: Event) {

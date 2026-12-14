@@ -19,9 +19,12 @@ export class ShorthandAnalyticsBarListElement extends UmbLitElement {
   @property()
   valueHeading = '';
 
+  @property({ attribute: false })
+  emptyMessage?: string;
+
   render() {
     if(this.items.length === 0) {
-      return html`<p class="empty">${this.localize.term('shorthandAnalytics_noData')}</p>`;
+      return html`<p class="empty">${this.emptyMessage ?? this.localize.term('shorthandAnalytics_noData')}</p>`;
     }
 
     const maximum = Math.max(...this.items.map(item => item.value));

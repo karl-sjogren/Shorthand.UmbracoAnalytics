@@ -47,6 +47,10 @@ export default {
     direct: 'Direct / none',
     unknown: 'Unknown',
     noData: 'No data for this period yet.',
+    showAll: 'Show all',
+    search: 'Search',
+    noMatches: 'Nothing matches the search.',
+    loadMore: 'Load more',
     currentVisitors: 'current visitors',
     ignoreMyVisits: 'Ignore my visits in this browser'
   }

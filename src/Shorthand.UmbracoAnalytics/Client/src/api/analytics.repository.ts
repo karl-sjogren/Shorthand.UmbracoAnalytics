@@ -5,6 +5,7 @@ import type {
   AnalyticsBreakdownItem,
   AnalyticsDimension,
   AnalyticsInterval,
+  AnalyticsListRequest,
   AnalyticsQuery,
   AnalyticsSummary,
   AnalyticsTimeseriesPoint,
@@ -33,12 +34,12 @@ export class AnalyticsRepository extends UmbControllerBase {
     return this.#get<AnalyticsTimeseriesPoint[]>('timeseries', { ...query, interval });
   }
 
-  getTopPages(query: AnalyticsQuery, limit: number) {
-    return this.#get<AnalyticsTopPage[]>('pages', { from: query.from, to: query.to, limit });
+  getTopPages(query: AnalyticsQuery, list: AnalyticsListRequest) {
+    return this.#get<AnalyticsTopPage[]>('pages', { from: query.from, to: query.to, ...list });
   }
 
-  getBreakdown(query: AnalyticsQuery, dimension: AnalyticsDimension, limit: number) {
-    return this.#get<AnalyticsBreakdownItem[]>('breakdown', { ...query, dimension, limit });
+  getBreakdown(query: AnalyticsQuery, dimension: AnalyticsDimension, list: AnalyticsListRequest) {
+    return this.#get<AnalyticsBreakdownItem[]>('breakdown', { ...query, dimension, ...list });
   }
 
   getCurrentVisitors() {

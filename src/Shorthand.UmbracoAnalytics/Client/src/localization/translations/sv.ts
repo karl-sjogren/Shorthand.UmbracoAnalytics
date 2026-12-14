@@ -47,6 +47,10 @@ export default {
     direct: 'Direkt / ingen',
     unknown: 'Okänd',
     noData: 'Ingen data för den här perioden än.',
+    showAll: 'Visa alla',
+    search: 'Sök',
+    noMatches: 'Inget matchar sökningen.',
+    loadMore: 'Visa fler',
     currentVisitors: 'besökare just nu',
     ignoreMyVisits: 'Ignorera mina besök i den här webbläsaren'
   }

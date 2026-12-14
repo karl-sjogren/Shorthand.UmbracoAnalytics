@@ -49,3 +49,9 @@ export type AnalyticsQuery = {
   to: string;
   contentKey?: string;
 };
+
+export type AnalyticsListRequest = {
+  limit: number;
+  offset?: number;
+  search?: string;
+};

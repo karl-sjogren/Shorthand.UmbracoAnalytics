@@ -181,7 +181,7 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 3, ("/blog/post/", _postKey));
 
         // Act
-        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), 10, TestCancellationToken);
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.Count.ShouldBe(2);
@@ -201,7 +201,7 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 2, ("/blog/post/", 50_000));
 
         // Act
-        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), 10, TestCancellationToken);
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.ShouldHaveSingleItem().AverageTimeOnPageSeconds.ShouldBe(30);
@@ -213,10 +213,51 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 1, ("/a/", null), ("/b/", null), ("/c/", null));
 
         // Act
-        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), 2, TestCancellationToken);
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(2), TestCancellationToken);
 
         // Assert
         result.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task GetTopPagesAsync_Offset_SkipsHigherRankedPagesAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, ("/a/", null), ("/b/", null), ("/c/", null));
+        await AddSessionAsync(_day1, 2, ("/a/", null), ("/b/", null));
+        await AddSessionAsync(_day1, 3, ("/a/", null));
+
+        // Act
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(1, 1), TestCancellationToken);
+
+        // Assert
+        result.ShouldHaveSingleItem().Path.ShouldBe("/b/");
+    }
+
+    [Fact]
+    public async Task GetTopPagesAsync_Search_ReturnsPagesContainingTextAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, ("/blog/first/", null), ("/about/", null), ("/BLOG/second/", null));
+
+        // Act
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10, Search: "blog"), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.Path).ShouldBe(["/BLOG/second/", "/blog/first/"], ignoreOrder: true);
+    }
+
+    [Theory]
+    [InlineData("%")]
+    [InlineData("_")]
+    [InlineData("[a]")]
+    public async Task GetTopPagesAsync_SearchWithWildcard_MatchesLiterallyAsync(string search) {
+        // Arrange
+        await AddSessionAsync(_day1, 1, ("/plain/", null), ($"/odd{search}/", null));
+
+        // Act
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10, Search: search), TestCancellationToken);
+
+        // Assert
+        result.ShouldHaveSingleItem().Path.ShouldBe($"/odd{search}/");
     }
 
     [Fact]
@@ -228,13 +269,42 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 3, referrerSource: null);
 
         // Act
-        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, 10, TestCancellationToken);
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.ShouldBe([
             new AnalyticsBreakdownItem("google.com", 2, 3),
             new AnalyticsBreakdownItem(null, 1, 1)
         ]);
+    }
+
+    [Fact]
+    public async Task GetBreakdownAsync_Search_ReturnsMatchingValuesWithoutDirectAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, referrerSource: "google.com");
+        await AddSessionAsync(_day1, 2, referrerSource: "news.google.com");
+        await AddSessionAsync(_day1, 3, referrerSource: "bing.com");
+        await AddSessionAsync(_day1, 4, referrerSource: null);
+
+        // Act
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, new AnalyticsListRequest(10, Search: "Google"), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.Value).ShouldBe(["google.com", "news.google.com"]);
+    }
+
+    [Fact]
+    public async Task GetBreakdownAsync_Offset_ReturnsNextPageInStableOrderAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, referrerSource: "c.com");
+        await AddSessionAsync(_day1, 2, referrerSource: "a.com");
+        await AddSessionAsync(_day1, 3, referrerSource: "b.com");
+
+        // Act
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, new AnalyticsListRequest(2, 1), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.Value).ShouldBe(["b.com", "c.com"]);
     }
 
     [Theory]
@@ -249,7 +319,7 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 1, ("/entry/", null), ("/exit/", null));
 
         // Act
-        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), dimension, 10, TestCancellationToken);
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), dimension, new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.ShouldHaveSingleItem().Value.ShouldBe(expected);
