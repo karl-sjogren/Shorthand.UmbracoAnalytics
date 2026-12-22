@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.Extensions.Options;
 using Shorthand.UmbracoAnalytics.TagHelpers;
@@ -38,6 +40,39 @@ public class AnalyticsScriptTagHelperTests {
         output.Attributes["data-content-key"].Value.ShouldBe(contentKey.ToString("D"));
         output.Attributes.ContainsName("defer").ShouldBeTrue();
         output.Attributes.ContainsName("nonce").ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(200, "200")]
+    [InlineData(404, "404")]
+    [InlineData(500, "500")]
+    public void Process_ResponseStatusCode_AddsStatusCodeAttribute(int statusCode, string expected) {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.StatusCode = statusCode;
+        var tagHelper = CreateTagHelper();
+        tagHelper.ViewContext = new ViewContext { HttpContext = httpContext };
+        var output = CreateOutput();
+
+        // Act
+        tagHelper.Process(CreateContext(), output);
+
+        // Assert
+        output.Attributes["data-status-code"].Value.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Process_NoViewContext_RendersScriptWithoutStatusCode() {
+        // Arrange
+        var tagHelper = CreateTagHelper();
+        var output = CreateOutput();
+
+        // Act
+        tagHelper.Process(CreateContext(), output);
+
+        // Assert
+        output.TagName.ShouldBe("script");
+        output.Attributes.ContainsName("data-status-code").ShouldBeFalse();
     }
 
     [Fact]

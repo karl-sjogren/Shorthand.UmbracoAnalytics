@@ -105,6 +105,7 @@ internal sealed class SessionTracker : ISessionTracker {
             Day = analyticsEvent.Day,
             Timestamp = analyticsEvent.Timestamp,
             Path = analyticsEvent.Path,
-            ContentKey = analyticsEvent.ContentKey
+            ContentKey = analyticsEvent.ContentKey,
+            StatusCode = analyticsEvent.StatusCode
         };
 }

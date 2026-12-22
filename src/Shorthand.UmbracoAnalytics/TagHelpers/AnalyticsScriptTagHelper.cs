@@ -1,3 +1,6 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Web;
@@ -19,6 +22,10 @@ public class AnalyticsScriptTagHelper : TagHelper {
 
     public string? Nonce { get; set; }
 
+    [ViewContext]
+    [HtmlAttributeNotBound]
+    public ViewContext? ViewContext { get; set; }
+
     public override void Process(TagHelperContext context, TagHelperOutput output) {
         var options = _options.Value;
         _umbracoContextAccessor.TryGetUmbracoContext(out var umbracoContext);
@@ -37,6 +44,11 @@ public class AnalyticsScriptTagHelper : TagHelper {
         var contentKey = umbracoContext?.PublishedRequest?.PublishedContent?.Key;
         if(contentKey is { } key && key != Guid.Empty) {
             output.Attributes.SetAttribute("data-content-key", key.ToString("D"));
+        }
+
+        // Umbraco and the error handling middleware set the status code before the view renders, so 404 and 500 pages report it
+        if(ViewContext?.HttpContext.Response.StatusCode is int statusCode) {
+            output.Attributes.SetAttribute("data-status-code", statusCode.ToString(CultureInfo.InvariantCulture));
         }
 
         if(!string.IsNullOrWhiteSpace(Nonce)) {

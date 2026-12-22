@@ -6,4 +6,5 @@ internal sealed record AnalyticsEventRequest(
     string? ContentKey,
     string? Referrer,
     string? UtmSource,
-    int? EngagedMs);
+    int? EngagedMs,
+    int? StatusCode);
