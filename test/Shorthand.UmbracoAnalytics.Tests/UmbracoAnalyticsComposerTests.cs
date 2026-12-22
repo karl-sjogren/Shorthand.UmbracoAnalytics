@@ -39,6 +39,7 @@ public class UmbracoAnalyticsComposerTests {
     [InlineData(typeof(IDailySaltProvider), typeof(DailySaltProvider))]
     [InlineData(typeof(IAnalyticsQueryService), typeof(AnalyticsQueryService))]
     [InlineData(typeof(ISessionTracker), typeof(SessionTracker))]
+    [InlineData(typeof(ITrackerScriptProvider), typeof(TrackerScriptProvider))]
     [InlineData(typeof(AnalyticsEventEndpoint), typeof(AnalyticsEventEndpoint))]
     [InlineData(typeof(TrackerScriptEndpoint), typeof(TrackerScriptEndpoint))]
     public void Compose_Always_RegistersCollectionServicesAsSingletons(Type serviceType, Type implementationType) {

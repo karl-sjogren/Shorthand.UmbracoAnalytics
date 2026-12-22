@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.Extensions.Options;
+using Shorthand.UmbracoAnalytics.Collection;
 using Umbraco.Cms.Core.Web;
 
 namespace Shorthand.UmbracoAnalytics.TagHelpers;
@@ -14,10 +15,12 @@ namespace Shorthand.UmbracoAnalytics.TagHelpers;
 public class AnalyticsScriptTagHelper : TagHelper {
     private readonly IOptions<UmbracoAnalyticsOptions> _options;
     private readonly IUmbracoContextAccessor _umbracoContextAccessor;
+    private readonly ITrackerScriptProvider _scriptProvider;
 
-    public AnalyticsScriptTagHelper(IOptions<UmbracoAnalyticsOptions> options, IUmbracoContextAccessor umbracoContextAccessor) {
+    public AnalyticsScriptTagHelper(IOptions<UmbracoAnalyticsOptions> options, IUmbracoContextAccessor umbracoContextAccessor, ITrackerScriptProvider scriptProvider) {
         _options = options;
         _umbracoContextAccessor = umbracoContextAccessor;
+        _scriptProvider = scriptProvider;
     }
 
     public string? Nonce { get; set; }
@@ -37,7 +40,7 @@ public class AnalyticsScriptTagHelper : TagHelper {
 
         output.TagName = "script";
         output.TagMode = TagMode.StartTagAndEndTag;
-        output.Attributes.SetAttribute("src", $"{options.EndpointBasePath}/s.js");
+        output.Attributes.SetAttribute("src", GetScriptUrl(options.EndpointBasePath));
         output.Attributes.SetAttribute(new TagHelperAttribute("defer"));
         output.Attributes.SetAttribute("data-endpoint", $"{options.EndpointBasePath}/e");
 
@@ -54,5 +57,12 @@ public class AnalyticsScriptTagHelper : TagHelper {
         if(!string.IsNullOrWhiteSpace(Nonce)) {
             output.Attributes.SetAttribute("nonce", Nonce);
         }
+    }
+
+    private string GetScriptUrl(string endpointBasePath) {
+        var scriptUrl = $"{endpointBasePath}/s.js";
+        var script = _scriptProvider.GetScript();
+
+        return script is null ? scriptUrl : $"{scriptUrl}?{TrackerScriptEndpoint.VersionQueryParameter}={script.Version}";
     }
 }
