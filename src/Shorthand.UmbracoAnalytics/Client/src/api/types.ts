@@ -36,6 +36,19 @@ export type AnalyticsTopPage = {
   averageTimeOnPageSeconds: number;
 };
 
+export type AnalyticsStatusCodeItem = {
+  statusCode: number | null;
+  visitors: number;
+  pageviews: number;
+};
+
+export type AnalyticsErrorPage = {
+  path: string;
+  statusCode: number;
+  visitors: number;
+  pageviews: number;
+};
+
 export type AnalyticsDimension = 'Source' | 'Country' | 'Device' | 'Browser' | 'OperatingSystem' | 'EntryPage' | 'ExitPage';
 
 export type AnalyticsBreakdownItem = {

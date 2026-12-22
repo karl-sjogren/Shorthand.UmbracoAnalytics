@@ -23,6 +23,8 @@ The package major version follows the Umbraco major it supports:
   - visitors today, this week and this month
   - a chart of visitors and page views, with a table view
   - top pages, sources, countries, devices, browsers, operating systems and entry pages
+  - status codes, and the pages that were served as an error (404, 500 and so on), which are kept out
+    of the top pages
   - a live count of current visitors
 - An **Analytics tab** on every document, with the same figures limited to that page.
 - An **"Ignore my visits in this browser"** toggle on the dashboard, so editors don't count themselves.
@@ -40,9 +42,12 @@ Backoffice dashboard ◄──── Management API ◄──── query servic
 ```
 
 1. **Tracker.** The `<umbraco-analytics-script>` tag helper adds a small script, served by the package
-   from `{EndpointBasePath}/s.js`. On page load it sends a *page view* event with:
+   from `{EndpointBasePath}/s.js`, with a version from the script's content in the URL so browsers can
+   cache it for good and still pick up a new script after an upgrade. On page load it sends a *page
+   view* event with:
    - the path
    - the Umbraco content key
+   - the HTTP status code the page was served with, so 404 and 500 pages are tracked at the requested path
    - the referrer
    - `utm_source` (or `ref`)
 
@@ -90,7 +95,7 @@ Backoffice dashboard ◄──── Management API ◄──── query servic
 |---|---|
 | `shorthandAnalyticsSalt` | Today's and yesterday's salt |
 | `shorthandAnalyticsSession` | Visitor hash, day, start and last-seen time, duration, entry and exit path, page view count, referrer source (host only), country code, device class, browser family, OS family |
-| `shorthandAnalyticsPageview` | Session, visitor hash, day, timestamp, path, content key, engaged time |
+| `shorthandAnalyticsPageview` | Session, visitor hash, day, timestamp, path, content key, status code, engaged time |
 
 Nothing in these tables identifies a person, and nothing is stored in the visitor's browser apart from
 the optional opt-out flag.
@@ -246,8 +251,8 @@ dotnet pack src\Shorthand.UmbracoAnalytics\Shorthand.UmbracoAnalytics.csproj --n
 
 `tools/Shorthand.UmbracoAnalytics.Seeder` fills a database with generated sessions and page views. Use it
 to see how the database and the dashboard cope with realistic volumes. The data has weekday, hourly and
-growth patterns, occasional traffic spikes, a long tail of pages and a plausible mix of sources,
-countries and devices. Only point it at a development database.
+growth patterns, occasional traffic spikes, a long tail of pages, a few 404 and 500 responses and a
+plausible mix of sources, countries and devices. Only point it at a development database.
 
 ```shell
 dotnet run --project tools/Shorthand.UmbracoAnalytics.Seeder -- --connection-string "<connection string>" --days 90 --pageviews 40000 --time-zone Europe/Stockholm

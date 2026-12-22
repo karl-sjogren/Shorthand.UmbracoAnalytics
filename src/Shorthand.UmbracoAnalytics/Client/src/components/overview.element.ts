@@ -6,7 +6,9 @@ import { AnalyticsRepository } from '../api/analytics.repository.ts';
 import type {
   AnalyticsBreakdownItem,
   AnalyticsDimension,
+  AnalyticsErrorPage,
   AnalyticsQuery,
+  AnalyticsStatusCodeItem,
   AnalyticsSummary,
   AnalyticsTimeseriesPoint,
   AnalyticsTopPage,
@@ -15,7 +17,7 @@ import type {
 import { SHORTHAND_ANALYTICS_LIST_MODAL } from '../list-modal/dialog.token.ts';
 import type { ShorthandAnalyticsListModalData } from '../list-modal/dialog.token.ts';
 import { formatDuration, formatNumber, formatPercent, getChange } from '../shared/format.ts';
-import { toBreakdownItems, toTopPageItems } from '../shared/list-items.ts';
+import { toBreakdownItems, toErrorPageItems, toStatusCodeItems, toTopPageItems } from '../shared/list-items.ts';
 import { getPeriodRange, getRangeDays, isValidRange, periods } from '../shared/period.ts';
 import type { AnalyticsPeriod, DateRange } from '../shared/period.ts';
 import type { BarListItem } from './bar-list.element.ts';
@@ -70,6 +72,12 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
   private _topPages: AnalyticsTopPage[] = [];
 
   @state()
+  private _statusCodes: AnalyticsStatusCodeItem[] = [];
+
+  @state()
+  private _errorPages: AnalyticsErrorPage[] = [];
+
+  @state()
   private _breakdowns: Partial<Record<AnalyticsDimension, AnalyticsBreakdownItem[]>> = {};
 
   #repository = new AnalyticsRepository(this);
@@ -96,6 +104,8 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
       <div class="lists">
         ${this.contentKey ? nothing : this.#renderTopPages()}
         ${breakdowns.map(breakdown => this.#renderBreakdown(breakdown))}
+        ${this.#renderStatusCodes()}
+        ${this.#renderErrorPages()}
       </div>
     `;
   }
@@ -185,6 +195,28 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
     });
   }
 
+  // Every status code is loaded at once, so the box never needs a way to see more
+  #renderStatusCodes() {
+    return html`
+      <uui-box headline=${this.localize.term('shorthandAnalytics_statusCodes')}>
+        <shorthand-analytics-bar-list
+          .items=${toStatusCodeItems(this._statusCodes, key => this.localize.term(key))}
+          labelHeading=${this.localize.term('shorthandAnalytics_statusCode')}
+          valueHeading=${this.localize.term('shorthandAnalytics_pageviews')}></shorthand-analytics-bar-list>
+      </uui-box>
+    `;
+  }
+
+  #renderErrorPages() {
+    return this.#renderList(toErrorPageItems(this._errorPages), {
+      headline: this.localize.term('shorthandAnalytics_errorPages'),
+      labelHeading: this.localize.term('shorthandAnalytics_page'),
+      valueHeading: this.localize.term('shorthandAnalytics_statusCodeAndPageviews'),
+      query: this.#getQuery(),
+      errorPages: true
+    });
+  }
+
   #renderBreakdown(breakdown: Breakdown) {
     const items = toBreakdownItems(breakdown.dimension, this._breakdowns[breakdown.dimension] ?? [], key => this.localize.term(key));
 
@@ -231,11 +263,13 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
     const query = this.#getQuery();
     this._loading = true;
 
-    const [summary, visitorTotals, timeseries, topPages, ...breakdownResults] = await Promise.all([
+    const [summary, visitorTotals, timeseries, topPages, statusCodes, errorPages, ...breakdownResults] = await Promise.all([
       this.#repository.getSummary(query),
       this.#repository.getVisitorTotals(this.contentKey),
       this.#repository.getTimeseries(query, this.#getInterval()),
       this.contentKey ? Promise.resolve([]) : this.#repository.getTopPages(query, { limit: listLimit }),
+      this.#repository.getStatusCodes(query),
+      this.#repository.getErrorPages(query, { limit: listLimit }),
       ...breakdowns.map(breakdown => this.#repository.getBreakdown(query, breakdown.dimension, { limit: listLimit }))
     ]);
 
@@ -248,6 +282,8 @@ export class ShorthandAnalyticsOverviewElement extends UmbLitElement {
     this._visitorTotals = visitorTotals;
     this._timeseries = timeseries ?? [];
     this._topPages = topPages ?? [];
+    this._statusCodes = statusCodes ?? [];
+    this._errorPages = errorPages ?? [];
     this._breakdowns = Object.fromEntries(breakdowns.map((breakdown, index) => [breakdown.dimension, breakdownResults[index] ?? []]));
     this._loading = false;
   }

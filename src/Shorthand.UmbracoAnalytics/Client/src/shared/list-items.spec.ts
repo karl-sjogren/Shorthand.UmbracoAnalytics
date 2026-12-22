@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { filterCountries, formatDimensionValue, toTopPageItems } from './list-items.ts';
+import { filterCountries, formatDimensionValue, formatStatusCode, toErrorPageItems, toStatusCodeItems, toTopPageItems } from './list-items.ts';
 
 const localize = (key: string) => key;
 
@@ -22,6 +22,37 @@ describe('list-items', () => {
       { label: '/a/', value: 2, detail: '1m 05s' },
       { label: '/b/', value: 1, detail: undefined }
     ]);
+  });
+
+  test('should show status codes with their reason phrase', () => {
+    expect(formatStatusCode(404, localize)).toBe('404 Not Found');
+    expect(formatStatusCode(500, localize)).toBe('500 Internal Server Error');
+  });
+
+  test('should show status codes without a known reason phrase as the number only', () => {
+    expect(formatStatusCode(418, localize)).toBe('418');
+  });
+
+  test('should show a missing status code as unknown', () => {
+    expect(formatStatusCode(null, localize)).toBe('shorthandAnalytics_unknown');
+  });
+
+  test('should rank status codes by pageviews', () => {
+    const items = toStatusCodeItems([
+      { statusCode: 200, visitors: 3, pageviews: 7 },
+      { statusCode: null, visitors: 1, pageviews: 1 }
+    ], localize);
+
+    expect(items).toEqual([
+      { label: '200 OK', value: 7 },
+      { label: 'shorthandAnalytics_unknown', value: 1 }
+    ]);
+  });
+
+  test('should show error pages with their status code', () => {
+    const items = toErrorPageItems([{ path: '/missing/', statusCode: 404, visitors: 2, pageviews: 5 }]);
+
+    expect(items).toEqual([{ label: '/missing/', value: 5, detail: '404' }]);
   });
 
   test('should find countries by code and by name', () => {

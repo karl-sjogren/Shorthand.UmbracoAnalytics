@@ -4,7 +4,7 @@ import { AnalyticsRepository } from '../api/analytics.repository.ts';
 import type { AnalyticsBreakdownItem } from '../api/types.ts';
 import type { BarListItem } from '../components/bar-list.element.ts';
 import '../components/bar-list.element.ts';
-import { filterCountries, isSearchedOnClient, toBreakdownItems, toTopPageItems } from '../shared/list-items.ts';
+import { filterCountries, isSearchedOnClient, toBreakdownItems, toErrorPageItems, toTopPageItems } from '../shared/list-items.ts';
 import type { ShorthandAnalyticsListModalData } from './dialog.token.ts';
 
 const pageSize = 50;
@@ -107,8 +107,13 @@ export class ShorthandAnalyticsListModalElement extends UmbModalBaseElement<Shor
     this._hasMore = result.hasMore;
   }
 
-  async #loadPage({ query, dimension }: ShorthandAnalyticsListModalData, offset: number) {
+  async #loadPage({ query, dimension, errorPages }: ShorthandAnalyticsListModalData, offset: number) {
     const list = { limit: pageSize, offset, search: this._search.trim() || undefined };
+
+    if(dimension === undefined && errorPages) {
+      const pages = await this.#repository.getErrorPages(query, list);
+      return pages && { items: toErrorPageItems(pages), hasMore: pages.length === pageSize };
+    }
 
     if(dimension === undefined) {
       const pages = await this.#repository.getTopPages(query, list);

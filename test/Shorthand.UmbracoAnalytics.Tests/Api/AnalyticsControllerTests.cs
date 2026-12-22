@@ -101,6 +101,53 @@ public class AnalyticsControllerTests {
     }
 
     [Fact]
+    public async Task GetStatusCodesAsync_ValidRange_ReturnsStatusCodesAsync() {
+        // Arrange
+        var contentKey = Guid.NewGuid();
+        IReadOnlyList<AnalyticsStatusCodeItem> statusCodes = [new AnalyticsStatusCodeItem(404, 1, 2)];
+        A.CallTo(() => _queryService.GetStatusCodesAsync(new AnalyticsQuery(_from, _to, contentKey), A<CancellationToken>._)).Returns(statusCodes);
+
+        // Act
+        var result = await CreateController().GetStatusCodesAsync(_from, _to, contentKey, TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<OkObjectResult>().Value.ShouldBe(statusCodes);
+    }
+
+    [Fact]
+    public async Task GetStatusCodesAsync_EndBeforeStart_ReturnsBadRequestAsync() {
+        // Act
+        var result = await CreateController().GetStatusCodesAsync(_to, _from, null, TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<BadRequestObjectResult>();
+        A.CallTo(_queryService).MustNotHaveHappened();
+    }
+
+    [Fact]
+    public async Task GetErrorPagesAsync_ValidQuery_PassesContentKeyAndListAsync() {
+        // Arrange
+        var contentKey = Guid.NewGuid();
+
+        // Act
+        var result = await CreateController().GetErrorPagesAsync(_from, _to, contentKey, 25, 50, " missing ", TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<OkObjectResult>();
+        A.CallTo(() => _queryService.GetErrorPagesAsync(new AnalyticsQuery(_from, _to, contentKey), new AnalyticsListRequest(25, 50, "missing"), A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task GetErrorPagesAsync_InvalidLimit_ReturnsBadRequestAsync() {
+        // Act
+        var result = await CreateController().GetErrorPagesAsync(_from, _to, null, AnalyticsController.MaxLimit + 1, null, null, TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<BadRequestObjectResult>();
+        A.CallTo(_queryService).MustNotHaveHappened();
+    }
+
+    [Fact]
     public async Task GetBreakdownAsync_SearchTooLong_ReturnsBadRequestAsync() {
         // Act
         var result = await CreateController().GetBreakdownAsync(_from, _to, AnalyticsDimension.Source, null, null, null, new string('a', AnalyticsController.MaxSearchLength + 1), TestCancellationToken);

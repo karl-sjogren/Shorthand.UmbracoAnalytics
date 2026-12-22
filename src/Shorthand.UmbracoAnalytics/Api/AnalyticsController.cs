@@ -86,6 +86,35 @@ public class AnalyticsController : ManagementApiControllerBase {
         return Ok(await _queryService.GetTopPagesAsync(new AnalyticsQuery(from, to), CreateListRequest(limit, offset, search), cancellationToken));
     }
 
+    [HttpGet("status-codes")]
+    [ProducesResponseType<IReadOnlyList<AnalyticsStatusCodeItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetStatusCodesAsync([FromQuery] DateOnly from, [FromQuery] DateOnly to, [FromQuery] Guid? contentKey, CancellationToken cancellationToken) {
+        if(ValidateRange(from, to) is { } error) {
+            return error;
+        }
+
+        return Ok(await _queryService.GetStatusCodesAsync(new AnalyticsQuery(from, to, contentKey), cancellationToken));
+    }
+
+    [HttpGet("error-pages")]
+    [ProducesResponseType<IReadOnlyList<AnalyticsErrorPage>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetErrorPagesAsync(
+            [FromQuery] DateOnly from,
+            [FromQuery] DateOnly to,
+            [FromQuery] Guid? contentKey,
+            [FromQuery] int? limit,
+            [FromQuery] int? offset,
+            [FromQuery] string? search,
+            CancellationToken cancellationToken) {
+        if((ValidateRange(from, to) ?? ValidateList(limit, offset, search)) is { } error) {
+            return error;
+        }
+
+        return Ok(await _queryService.GetErrorPagesAsync(new AnalyticsQuery(from, to, contentKey), CreateListRequest(limit, offset, search), cancellationToken));
+    }
+
     [HttpGet("breakdown")]
     [ProducesResponseType<IReadOnlyList<AnalyticsBreakdownItem>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

@@ -4,9 +4,11 @@ import { tryExecute } from '@umbraco-cms/backoffice/resources';
 import type {
   AnalyticsBreakdownItem,
   AnalyticsDimension,
+  AnalyticsErrorPage,
   AnalyticsInterval,
   AnalyticsListRequest,
   AnalyticsQuery,
+  AnalyticsStatusCodeItem,
   AnalyticsSummary,
   AnalyticsTimeseriesPoint,
   AnalyticsTopPage,
@@ -36,6 +38,14 @@ export class AnalyticsRepository extends UmbControllerBase {
 
   getTopPages(query: AnalyticsQuery, list: AnalyticsListRequest) {
     return this.#get<AnalyticsTopPage[]>('pages', { from: query.from, to: query.to, ...list });
+  }
+
+  getStatusCodes(query: AnalyticsQuery) {
+    return this.#get<AnalyticsStatusCodeItem[]>('status-codes', query);
+  }
+
+  getErrorPages(query: AnalyticsQuery, list: AnalyticsListRequest) {
+    return this.#get<AnalyticsErrorPage[]>('error-pages', { ...query, ...list });
   }
 
   getBreakdown(query: AnalyticsQuery, dimension: AnalyticsDimension, list: AnalyticsListRequest) {

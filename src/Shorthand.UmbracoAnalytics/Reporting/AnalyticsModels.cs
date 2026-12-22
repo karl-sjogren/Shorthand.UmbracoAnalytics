@@ -25,6 +25,13 @@ public sealed record AnalyticsTimeseriesPoint(DateTime Start, int Visitors, int 
 
 public sealed record AnalyticsTopPage(string Path, Guid? ContentKey, int Visitors, int Pageviews, double AverageTimeOnPageSeconds);
 
+/// <summary>
+/// A null status code means the tracker didn't report one, for page views collected before status codes were tracked.
+/// </summary>
+public sealed record AnalyticsStatusCodeItem(int? StatusCode, int Visitors, int Pageviews);
+
+public sealed record AnalyticsErrorPage(string Path, int StatusCode, int Visitors, int Pageviews);
+
 public enum AnalyticsDimension {
     Source,
     Country,

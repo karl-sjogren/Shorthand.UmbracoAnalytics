@@ -16,6 +16,8 @@ internal sealed class AnalyticsDataGenerator {
     private const double _medianEngagedMilliseconds = 40_000;
     private const double _spikeRate = 0.04;
     private const int _maxStartTimeAttempts = 20;
+    private const double _notFoundRate = 0.03;
+    private const double _serverErrorRate = 0.003;
     private static readonly int _maxEngagedMilliseconds = (int)TimeSpan.FromMinutes(30).TotalMilliseconds;
 
     // Relative traffic per local hour, quiet at night and busiest during office hours
@@ -25,6 +27,15 @@ internal sealed class AnalyticsDataGenerator {
     ];
 
     private static readonly WeightedPicker<int> _hours = new(_hourWeights.Select((weight, hour) => (hour, weight)));
+
+    // Old links and probing bots, none of them exist on the site
+    private static readonly WeightedPicker<string> _missingPaths = new([
+        ("/old-blog/", 5),
+        ("/wp-login.php", 4),
+        ("/products/discontinued/", 2),
+        ("/contact-us/", 2),
+        ("/sitemap.html", 1)
+    ]);
 
     private static readonly WeightedPicker<string?> _sources = new([
         (null, 45),
@@ -185,18 +196,21 @@ internal sealed class AnalyticsDataGenerator {
         for(var index = 0; index < pageviewCount && timestamp <= now; index++) {
             var page = PickPage(previousPage);
             var engagedMilliseconds = Math.Min(PickEngagedMilliseconds(), (int)(now - timestamp).TotalMilliseconds);
-
-            session.Pageviews.Add(new AnalyticsPageview {
+            var pageview = new AnalyticsPageview {
                 VisitorHash = visitorHash,
                 Day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timestamp, _timeZone).DateTime),
                 Timestamp = timestamp,
                 Path = page.Path,
                 ContentKey = page.ContentKey,
+                StatusCode = 200,
                 EngagedMilliseconds = engagedMilliseconds
-            });
+            };
+
+            ApplyErrorStatus(pageview, previousPage);
+            session.Pageviews.Add(pageview);
 
             session.LastSeenAt = timestamp.AddMilliseconds(engagedMilliseconds);
-            previousPage = page;
+            previousPage = new SeedPage(pageview.Path, pageview.ContentKey);
 
             // Without an engagement event the time on the page is unknown, but reading it still took a while
             var secondsToNextPage = engagedMilliseconds == 0 ? _random.Next(5, 90) : _random.Next(2, 20);
@@ -257,6 +271,26 @@ internal sealed class AnalyticsDataGenerator {
         }
 
         return count;
+    }
+
+    // A missing page is shown at the requested path, so it replaces the picked page unless that would repeat the previous path
+    private void ApplyErrorStatus(AnalyticsPageview pageview, SeedPage? previousPage) {
+        var roll = _random.NextDouble();
+        if(roll < _notFoundRate) {
+            var missingPath = _missingPaths.Pick(_random);
+            if(string.Equals(missingPath, previousPage?.Path, StringComparison.Ordinal)) {
+                return;
+            }
+
+            pageview.Path = missingPath;
+            pageview.ContentKey = null;
+            pageview.StatusCode = 404;
+            return;
+        }
+
+        if(roll < _notFoundRate + _serverErrorRate) {
+            pageview.StatusCode = 500;
+        }
     }
 
     // The collector treats the same path twice in a row as a refresh, so consecutive page views never share a path
