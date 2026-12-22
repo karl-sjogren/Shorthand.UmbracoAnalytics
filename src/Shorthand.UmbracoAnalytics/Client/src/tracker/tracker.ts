@@ -2,6 +2,7 @@ export type AnalyticsEventPayload = {
   type: 'pageview' | 'engagement';
   path: string;
   contentKey?: string;
+  statusCode?: number;
   referrer?: string;
   utmSource?: string;
   engagedMs?: number;
@@ -12,7 +13,7 @@ export const ignoreStorageKey = 'sua_ignore';
 type PrerenderingDocument = Document & { prerendering?: boolean };
 
 /**
- * Starts tracking the current page. The script element carries the endpoint and the Umbraco content key.
+ * Starts tracking the current page. The script element carries the endpoint, the Umbraco content key and the response status code.
  */
 export const init = (script = document.currentScript as HTMLScriptElement | null, win: Window = window): void => {
   const endpoint = script?.dataset.endpoint;
@@ -20,7 +21,7 @@ export const init = (script = document.currentScript as HTMLScriptElement | null
     return;
   }
 
-  const tracker = createTracker(endpoint, script?.dataset.contentKey || undefined, win);
+  const tracker = createTracker(endpoint, script?.dataset.contentKey || undefined, parseStatusCode(script?.dataset.statusCode), win);
 
   // Prerendered pages may never be shown, wait until the visitor actually sees them
   if((win.document as PrerenderingDocument).prerendering) {
@@ -43,7 +44,12 @@ const shouldIgnore = (win: Window): boolean => {
   }
 };
 
-const createTracker = (endpoint: string, contentKey: string | undefined, win: Window) => {
+const parseStatusCode = (value: string | undefined): number | undefined => {
+  const statusCode = Number(value);
+  return value && Number.isInteger(statusCode) ? statusCode : undefined;
+};
+
+const createTracker = (endpoint: string, contentKey: string | undefined, statusCode: number | undefined, win: Window) => {
   const path = win.location.pathname;
   let engagedMs = 0;
   let visibleSince: number | null = null;
@@ -74,6 +80,7 @@ const createTracker = (endpoint: string, contentKey: string | undefined, win: Wi
       type: 'pageview',
       path,
       contentKey,
+      statusCode,
       referrer: win.document.referrer || undefined,
       utmSource: params.get('utm_source') ?? params.get('ref') ?? undefined
     });

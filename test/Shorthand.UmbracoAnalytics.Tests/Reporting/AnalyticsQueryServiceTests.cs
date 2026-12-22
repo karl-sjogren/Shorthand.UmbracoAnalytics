@@ -181,7 +181,7 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 3, ("/blog/post/", _postKey));
 
         // Act
-        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), 10, TestCancellationToken);
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.Count.ShouldBe(2);
@@ -201,7 +201,7 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 2, ("/blog/post/", 50_000));
 
         // Act
-        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), 10, TestCancellationToken);
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.ShouldHaveSingleItem().AverageTimeOnPageSeconds.ShouldBe(30);
@@ -213,10 +213,135 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 1, ("/a/", null), ("/b/", null), ("/c/", null));
 
         // Act
-        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), 2, TestCancellationToken);
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(2), TestCancellationToken);
 
         // Assert
         result.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task GetTopPagesAsync_Offset_SkipsHigherRankedPagesAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, ("/a/", null), ("/b/", null), ("/c/", null));
+        await AddSessionAsync(_day1, 2, ("/a/", null), ("/b/", null));
+        await AddSessionAsync(_day1, 3, ("/a/", null));
+
+        // Act
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(1, 1), TestCancellationToken);
+
+        // Assert
+        result.ShouldHaveSingleItem().Path.ShouldBe("/b/");
+    }
+
+    [Fact]
+    public async Task GetTopPagesAsync_Search_ReturnsPagesContainingTextAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, ("/blog/first/", null), ("/about/", null), ("/BLOG/second/", null));
+
+        // Act
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10, Search: "blog"), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.Path).ShouldBe(["/BLOG/second/", "/blog/first/"], ignoreOrder: true);
+    }
+
+    [Theory]
+    [InlineData("%")]
+    [InlineData("_")]
+    [InlineData("[a]")]
+    public async Task GetTopPagesAsync_SearchWithWildcard_MatchesLiterallyAsync(string search) {
+        // Arrange
+        await AddSessionAsync(_day1, 1, ("/plain/", null), ($"/odd{search}/", null));
+
+        // Act
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10, Search: search), TestCancellationToken);
+
+        // Assert
+        result.ShouldHaveSingleItem().Path.ShouldBe($"/odd{search}/");
+    }
+
+    [Fact]
+    public async Task GetTopPagesAsync_ErrorStatusCodes_LeavesOutErrorPagesAsync() {
+        // Arrange
+        await AddSessionWithStatusCodesAsync(_day1, 1, ("/", 200), ("/missing/", 404), ("/broken/", 500), ("/old/", null));
+
+        // Act
+        var result = await CreateService().GetTopPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.Path).ShouldBe(["/", "/old/"]);
+    }
+
+    [Fact]
+    public async Task GetStatusCodesAsync_Pageviews_GroupsByStatusCodeIncludingUnknownAsync() {
+        // Arrange
+        await AddSessionWithStatusCodesAsync(_day1, 1, ("/", 200), ("/missing/", 404), ("/about/", 200));
+        await AddSessionWithStatusCodesAsync(_day1, 2, ("/", 200), ("/old/", null));
+        await AddSessionWithStatusCodesAsync(_day1, 3, ("/gone/", 404));
+
+        // Act
+        var result = await CreateService().GetStatusCodesAsync(new AnalyticsQuery(_day1, _day1), TestCancellationToken);
+
+        // Assert
+        result.ShouldBe([
+            new AnalyticsStatusCodeItem(200, 2, 3),
+            new AnalyticsStatusCodeItem(404, 2, 2),
+            new AnalyticsStatusCodeItem(null, 1, 1)
+        ]);
+    }
+
+    [Fact]
+    public async Task GetStatusCodesAsync_ContentKey_OnlyCountsThatPageAsync() {
+        // Arrange
+        await AddSessionWithStatusCodesAsync(_day1, 1, ("/", 200), ("/missing/", 404));
+
+        // Act
+        var result = await CreateService().GetStatusCodesAsync(new AnalyticsQuery(_day1, _day1, _postKey), TestCancellationToken);
+
+        // Assert
+        result.ShouldHaveSingleItem().StatusCode.ShouldBe(404);
+    }
+
+    [Fact]
+    public async Task GetErrorPagesAsync_Pageviews_ReturnsErrorPathsOrderedByPageviewsAsync() {
+        // Arrange
+        await AddSessionWithStatusCodesAsync(_day1, 1, ("/", 200), ("/missing/", 404), ("/broken/", 500), ("/missing/", 404));
+        await AddSessionWithStatusCodesAsync(_day1, 2, ("/missing/", 404), ("/old/", null));
+
+        // Act
+        var result = await CreateService().GetErrorPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10), TestCancellationToken);
+
+        // Assert
+        result.ShouldBe([
+            new AnalyticsErrorPage("/missing/", 404, 2, 3),
+            new AnalyticsErrorPage("/broken/", 500, 1, 1)
+        ]);
+    }
+
+    [Fact]
+    public async Task GetErrorPagesAsync_SamePathWithDifferentStatusCodes_ListsEachStatusCodeAsync() {
+        // Arrange
+        await AddSessionWithStatusCodesAsync(_day1, 1, ("/flaky/", 500));
+        await AddSessionWithStatusCodesAsync(_day1, 2, ("/flaky/", 503));
+
+        // Act
+        var result = await CreateService().GetErrorPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.StatusCode).ShouldBe([500, 503]);
+    }
+
+    [Fact]
+    public async Task GetErrorPagesAsync_SearchAndOffset_ReturnsMatchingPageAsync() {
+        // Arrange
+        await AddSessionWithStatusCodesAsync(_day1, 1, ("/blog/a/", 404), ("/blog/b/", 404), ("/shop/", 404));
+        await AddSessionWithStatusCodesAsync(_day1, 2, ("/blog/a/", 404));
+
+        // Act
+        var result = await CreateService().GetErrorPagesAsync(new AnalyticsQuery(_day1, _day1), new AnalyticsListRequest(10, 1, "blog"), TestCancellationToken);
+
+        // Assert
+        result.ShouldHaveSingleItem().Path.ShouldBe("/blog/b/");
     }
 
     [Fact]
@@ -228,13 +353,42 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 3, referrerSource: null);
 
         // Act
-        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, 10, TestCancellationToken);
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.ShouldBe([
             new AnalyticsBreakdownItem("google.com", 2, 3),
             new AnalyticsBreakdownItem(null, 1, 1)
         ]);
+    }
+
+    [Fact]
+    public async Task GetBreakdownAsync_Search_ReturnsMatchingValuesWithoutDirectAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, referrerSource: "google.com");
+        await AddSessionAsync(_day1, 2, referrerSource: "news.google.com");
+        await AddSessionAsync(_day1, 3, referrerSource: "bing.com");
+        await AddSessionAsync(_day1, 4, referrerSource: null);
+
+        // Act
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, new AnalyticsListRequest(10, Search: "Google"), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.Value).ShouldBe(["google.com", "news.google.com"]);
+    }
+
+    [Fact]
+    public async Task GetBreakdownAsync_Offset_ReturnsNextPageInStableOrderAsync() {
+        // Arrange
+        await AddSessionAsync(_day1, 1, referrerSource: "c.com");
+        await AddSessionAsync(_day1, 2, referrerSource: "a.com");
+        await AddSessionAsync(_day1, 3, referrerSource: "b.com");
+
+        // Act
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), AnalyticsDimension.Source, new AnalyticsListRequest(2, 1), TestCancellationToken);
+
+        // Assert
+        result.Select(x => x.Value).ShouldBe(["b.com", "c.com"]);
     }
 
     [Theory]
@@ -249,7 +403,7 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
         await AddSessionAsync(_day1, 1, ("/entry/", null), ("/exit/", null));
 
         // Act
-        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), dimension, 10, TestCancellationToken);
+        var result = await CreateService().GetBreakdownAsync(new AnalyticsQuery(_day1, _day1), dimension, new AnalyticsListRequest(10), TestCancellationToken);
 
         // Assert
         result.ShouldHaveSingleItem().Value.ShouldBe(expected);
@@ -288,6 +442,37 @@ public sealed class AnalyticsQueryServiceTests : IDisposable {
 
     private Task AddSessionAsync(DateOnly day, long visitorHash, string? referrerSource) =>
         AddSessionAsync(day, visitorHash, Noon(day), 0, referrerSource, [("/", null)]);
+
+    // Error pages are attributed to the Umbraco 404 page, so those page views get the post key as their content key
+    private async Task AddSessionWithStatusCodesAsync(DateOnly day, long visitorHash, params (string Path, int? StatusCode)[] pageviews) {
+        var startedAt = Noon(day);
+        var session = new AnalyticsSession {
+            VisitorHash = visitorHash,
+            Day = day,
+            StartedAt = startedAt,
+            LastSeenAt = startedAt,
+            EntryPath = pageviews[0].Path,
+            ExitPath = pageviews[^1].Path,
+            PageviewCount = pageviews.Length,
+            Device = "Desktop",
+            Browser = "Firefox",
+            OperatingSystem = "Linux",
+            Pageviews = pageviews
+                .Select(pageview => new AnalyticsPageview {
+                    VisitorHash = visitorHash,
+                    Day = day,
+                    Timestamp = startedAt,
+                    Path = pageview.Path,
+                    ContentKey = pageview.StatusCode == 404 ? _postKey : null,
+                    StatusCode = pageview.StatusCode
+                })
+                .ToList()
+        };
+
+        await using var context = _database.CreateContext();
+        context.Sessions.Add(session);
+        await context.SaveChangesAsync(TestCancellationToken);
+    }
 
     private static DateTimeOffset Noon(DateOnly day) =>
         new(day.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);

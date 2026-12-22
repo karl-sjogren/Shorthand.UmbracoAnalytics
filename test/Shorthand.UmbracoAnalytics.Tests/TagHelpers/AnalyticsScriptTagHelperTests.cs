@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.Extensions.Options;
+using Shorthand.UmbracoAnalytics.Collection;
 using Shorthand.UmbracoAnalytics.TagHelpers;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Routing;
@@ -10,6 +13,7 @@ namespace Shorthand.UmbracoAnalytics.Tests.TagHelpers;
 public class AnalyticsScriptTagHelperTests {
     private readonly IUmbracoContextAccessor _umbracoContextAccessor = A.Fake<IUmbracoContextAccessor>();
     private readonly IUmbracoContext _umbracoContext = A.Fake<IUmbracoContext>();
+    private readonly ITrackerScriptProvider _scriptProvider = A.Fake<ITrackerScriptProvider>();
     private readonly UmbracoAnalyticsOptions _options = new();
 
     public AnalyticsScriptTagHelperTests() {
@@ -17,6 +21,8 @@ public class AnalyticsScriptTagHelperTests {
         A.CallTo(() => _umbracoContextAccessor.TryGetUmbracoContext(out umbracoContext))
             .Returns(true)
             .AssignsOutAndRefParameters(_umbracoContext);
+
+        A.CallTo(() => _scriptProvider.GetScript()).Returns(new TrackerScript(new byte[] { 1 }, "0123456789abcdef"));
     }
 
     [Fact]
@@ -33,11 +39,44 @@ public class AnalyticsScriptTagHelperTests {
         // Assert
         output.TagName.ShouldBe("script");
         output.TagMode.ShouldBe(TagMode.StartTagAndEndTag);
-        output.Attributes["src"].Value.ShouldBe("/_sua/s.js");
+        output.Attributes["src"].Value.ShouldBe("/_sua/s.js?v=0123456789abcdef");
         output.Attributes["data-endpoint"].Value.ShouldBe("/_sua/e");
         output.Attributes["data-content-key"].Value.ShouldBe(contentKey.ToString("D"));
         output.Attributes.ContainsName("defer").ShouldBeTrue();
         output.Attributes.ContainsName("nonce").ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(200, "200")]
+    [InlineData(404, "404")]
+    [InlineData(500, "500")]
+    public void Process_ResponseStatusCode_AddsStatusCodeAttribute(int statusCode, string expected) {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.StatusCode = statusCode;
+        var tagHelper = CreateTagHelper();
+        tagHelper.ViewContext = new ViewContext { HttpContext = httpContext };
+        var output = CreateOutput();
+
+        // Act
+        tagHelper.Process(CreateContext(), output);
+
+        // Assert
+        output.Attributes["data-status-code"].Value.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Process_NoViewContext_RendersScriptWithoutStatusCode() {
+        // Arrange
+        var tagHelper = CreateTagHelper();
+        var output = CreateOutput();
+
+        // Act
+        tagHelper.Process(CreateContext(), output);
+
+        // Assert
+        output.TagName.ShouldBe("script");
+        output.Attributes.ContainsName("data-status-code").ShouldBeFalse();
     }
 
     [Fact]
@@ -65,8 +104,22 @@ public class AnalyticsScriptTagHelperTests {
         tagHelper.Process(CreateContext(), output);
 
         // Assert
-        output.Attributes["src"].Value.ShouldBe("/_stats/s.js");
+        output.Attributes["src"].Value.ShouldBe("/_stats/s.js?v=0123456789abcdef");
         output.Attributes["data-endpoint"].Value.ShouldBe("/_stats/e");
+    }
+
+    [Fact]
+    public void Process_ScriptMissing_RendersUnversionedScriptUrl() {
+        // Arrange
+        A.CallTo(() => _scriptProvider.GetScript()).Returns(null);
+        var tagHelper = CreateTagHelper();
+        var output = CreateOutput();
+
+        // Act
+        tagHelper.Process(CreateContext(), output);
+
+        // Assert
+        output.Attributes["src"].Value.ShouldBe("/_sua/s.js");
     }
 
     [Fact]
@@ -121,7 +174,7 @@ public class AnalyticsScriptTagHelperTests {
     }
 
     private AnalyticsScriptTagHelper CreateTagHelper() =>
-        new(Options.Create(_options), _umbracoContextAccessor);
+        new(Options.Create(_options), _umbracoContextAccessor, _scriptProvider);
 
     private static TagHelperContext CreateContext() =>
         new("umbraco-analytics-script", [], new Dictionary<object, object>(), Guid.NewGuid().ToString("N"));

@@ -7,7 +7,7 @@ export const manifests: Array<UmbExtensionManifest> = [
     alias: 'Shorthand.UmbracoAnalytics.Dashboard',
     elementName: 'shorthand-analytics-dashboard',
     js: () => import('./element.ts'),
-    weight: 900,
+    weight: 15,
     meta: {
       label: '#shorthandAnalytics_dashboardLabel',
       pathname: 'analytics'

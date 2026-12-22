@@ -14,5 +14,11 @@ public class AnalyticsPageview {
     public required DateTimeOffset Timestamp { get; set; }
     public required string Path { get; set; }
     public Guid? ContentKey { get; set; }
+
+    /// <summary>
+    /// The HTTP status code the page was served with, null when the tracker didn't report one.
+    /// </summary>
+    public int? StatusCode { get; set; }
+
     public int EngagedMilliseconds { get; set; }
 }

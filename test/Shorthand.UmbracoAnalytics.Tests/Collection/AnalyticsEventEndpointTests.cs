@@ -54,6 +54,37 @@ public sealed class AnalyticsEventEndpointTests : IDisposable {
         queued.PreviousDayVisitorHash.ShouldBe(VisitorHasher.ComputeHash(_previousSalt, "example.com", _clientIp, _userAgent));
     }
 
+    [Theory]
+    [InlineData(200, 200)]
+    [InlineData(404, 404)]
+    [InlineData(500, 500)]
+    [InlineData(0, null)]
+    [InlineData(99, null)]
+    [InlineData(600, null)]
+    public async Task HandleAsync_PageviewWithStatusCode_QueuesValidStatusCodeAsync(int statusCode, int? expected) {
+        // Arrange
+        var httpContext = CreateHttpContext($$"""{"type":"pageview","path":"/missing/","statusCode":{{statusCode}}}""");
+
+        // Act
+        var result = await _endpoint.HandleAsync(httpContext, TestCancellationToken);
+
+        // Assert
+        GetStatusCode(result).ShouldBe(StatusCodes.Status202Accepted);
+        ReadQueuedEvents().ShouldHaveSingleItem().StatusCode.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task HandleAsync_PageviewWithoutStatusCode_QueuesEventWithoutStatusCodeAsync() {
+        // Arrange
+        var httpContext = CreateHttpContext("""{"type":"pageview","path":"/"}""");
+
+        // Act
+        await _endpoint.HandleAsync(httpContext, TestCancellationToken);
+
+        // Assert
+        ReadQueuedEvents().ShouldHaveSingleItem().StatusCode.ShouldBeNull();
+    }
+
     [Fact]
     public async Task HandleAsync_ValidPageview_DoesNotKeepIpOrUserAgentAsync() {
         // Arrange

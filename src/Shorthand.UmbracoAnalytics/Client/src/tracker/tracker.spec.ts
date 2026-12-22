@@ -82,6 +82,24 @@ describe('tracker', () => {
     expect(context.sentPayloads()[0].utmSource).toBe('mastodon');
   });
 
+  test('should send the status code from the script element', () => {
+    const context = createContext('https://example.com/missing/');
+    context.script.dataset.statusCode = '404';
+
+    init(context.script, context.win);
+
+    expect(context.sentPayloads()[0].statusCode).toBe(404);
+  });
+
+  test('should leave out a status code that is not a number', () => {
+    const context = createContext();
+    context.script.dataset.statusCode = 'abc';
+
+    init(context.script, context.win);
+
+    expect(context.sentPayloads()[0]).not.toHaveProperty('statusCode');
+  });
+
   test('should fall back to fetch when sendBeacon is refused', () => {
     const context = createContext();
     context.sendBeacon.mockReturnValue(false);

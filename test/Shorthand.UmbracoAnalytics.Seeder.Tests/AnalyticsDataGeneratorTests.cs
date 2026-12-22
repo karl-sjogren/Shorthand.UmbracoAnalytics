@@ -49,6 +49,24 @@ public class AnalyticsDataGeneratorTests {
     }
 
     [Fact]
+    public void GenerateDay_PastDay_ReturnsMostlySuccessfulPageviewsWithSomeErrors() {
+        // Arrange
+        var generator = CreateGenerator();
+
+        // Act
+        var pageviews = generator
+            .GenerateDay(_today.AddDays(-1), 5_000, _endOfToday)
+            .SelectMany(x => x.Pageviews)
+            .ToList();
+
+        // Assert
+        pageviews.ShouldAllBe(pageview => pageview.StatusCode == 200 || pageview.StatusCode == 404 || pageview.StatusCode == 500);
+        pageviews.Count(x => x.StatusCode == 200).ShouldBeGreaterThan(pageviews.Count * 9 / 10);
+        pageviews.ShouldContain(x => x.StatusCode == 404);
+        pageviews.Where(x => x.StatusCode == 404).ShouldAllBe(pageview => pageview.ContentKey == null);
+    }
+
+    [Fact]
     public void GenerateDay_PastDay_ReturnsConsistentSessions() {
         // Arrange
         var generator = CreateGenerator();

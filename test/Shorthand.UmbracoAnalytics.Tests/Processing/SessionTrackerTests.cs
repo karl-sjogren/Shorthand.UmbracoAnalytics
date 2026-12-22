@@ -20,6 +20,7 @@ public sealed class SessionTrackerTests : IDisposable {
         var contentKey = Guid.NewGuid();
         var pageview = CreatePageview(1, "/", _start) with {
             ContentKey = contentKey,
+            StatusCode = 404,
             ReferrerSource = "google.com",
             Country = "SE",
             Device = "Mobile",
@@ -48,6 +49,7 @@ public sealed class SessionTrackerTests : IDisposable {
         var storedPageview = session.Pageviews.ShouldHaveSingleItem();
         storedPageview.Path.ShouldBe("/");
         storedPageview.ContentKey.ShouldBe(contentKey);
+        storedPageview.StatusCode.ShouldBe(404);
         storedPageview.VisitorHash.ShouldBe(1);
     }
 

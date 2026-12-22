@@ -72,11 +72,89 @@ public class AnalyticsControllerTests {
     [Fact]
     public async Task GetTopPagesAsync_NoLimit_UsesDefaultLimitAsync() {
         // Act
-        var result = await CreateController().GetTopPagesAsync(_from, _to, null, TestCancellationToken);
+        var result = await CreateController().GetTopPagesAsync(_from, _to, null, null, null, TestCancellationToken);
 
         // Assert
         result.ShouldBeOfType<OkObjectResult>();
-        A.CallTo(() => _queryService.GetTopPagesAsync(new AnalyticsQuery(_from, _to, null), AnalyticsController.DefaultLimit, A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+        A.CallTo(() => _queryService.GetTopPagesAsync(new AnalyticsQuery(_from, _to, null), new AnalyticsListRequest(AnalyticsController.DefaultLimit), A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Theory]
+    [InlineData("  blog ", "blog")]
+    [InlineData("   ", null)]
+    public async Task GetTopPagesAsync_Search_PassesTrimmedSearchAndOffsetAsync(string search, string? expected) {
+        // Act
+        await CreateController().GetTopPagesAsync(_from, _to, 50, 100, search, TestCancellationToken);
+
+        // Assert
+        A.CallTo(() => _queryService.GetTopPagesAsync(new AnalyticsQuery(_from, _to, null), new AnalyticsListRequest(50, 100, expected), A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task GetTopPagesAsync_NegativeOffset_ReturnsBadRequestAsync() {
+        // Act
+        var result = await CreateController().GetTopPagesAsync(_from, _to, null, -1, null, TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<BadRequestObjectResult>();
+        A.CallTo(_queryService).MustNotHaveHappened();
+    }
+
+    [Fact]
+    public async Task GetStatusCodesAsync_ValidRange_ReturnsStatusCodesAsync() {
+        // Arrange
+        var contentKey = Guid.NewGuid();
+        IReadOnlyList<AnalyticsStatusCodeItem> statusCodes = [new AnalyticsStatusCodeItem(404, 1, 2)];
+        A.CallTo(() => _queryService.GetStatusCodesAsync(new AnalyticsQuery(_from, _to, contentKey), A<CancellationToken>._)).Returns(statusCodes);
+
+        // Act
+        var result = await CreateController().GetStatusCodesAsync(_from, _to, contentKey, TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<OkObjectResult>().Value.ShouldBe(statusCodes);
+    }
+
+    [Fact]
+    public async Task GetStatusCodesAsync_EndBeforeStart_ReturnsBadRequestAsync() {
+        // Act
+        var result = await CreateController().GetStatusCodesAsync(_to, _from, null, TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<BadRequestObjectResult>();
+        A.CallTo(_queryService).MustNotHaveHappened();
+    }
+
+    [Fact]
+    public async Task GetErrorPagesAsync_ValidQuery_PassesContentKeyAndListAsync() {
+        // Arrange
+        var contentKey = Guid.NewGuid();
+
+        // Act
+        var result = await CreateController().GetErrorPagesAsync(_from, _to, contentKey, 25, 50, " missing ", TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<OkObjectResult>();
+        A.CallTo(() => _queryService.GetErrorPagesAsync(new AnalyticsQuery(_from, _to, contentKey), new AnalyticsListRequest(25, 50, "missing"), A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task GetErrorPagesAsync_InvalidLimit_ReturnsBadRequestAsync() {
+        // Act
+        var result = await CreateController().GetErrorPagesAsync(_from, _to, null, AnalyticsController.MaxLimit + 1, null, null, TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<BadRequestObjectResult>();
+        A.CallTo(_queryService).MustNotHaveHappened();
+    }
+
+    [Fact]
+    public async Task GetBreakdownAsync_SearchTooLong_ReturnsBadRequestAsync() {
+        // Act
+        var result = await CreateController().GetBreakdownAsync(_from, _to, AnalyticsDimension.Source, null, null, null, new string('a', AnalyticsController.MaxSearchLength + 1), TestCancellationToken);
+
+        // Assert
+        result.ShouldBeOfType<BadRequestObjectResult>();
+        A.CallTo(_queryService).MustNotHaveHappened();
     }
 
     [Theory]
@@ -85,7 +163,7 @@ public class AnalyticsControllerTests {
     [InlineData(101)]
     public async Task GetTopPagesAsync_InvalidLimit_ReturnsBadRequestAsync(int limit) {
         // Act
-        var result = await CreateController().GetTopPagesAsync(_from, _to, limit, TestCancellationToken);
+        var result = await CreateController().GetTopPagesAsync(_from, _to, limit, null, null, TestCancellationToken);
 
         // Assert
         result.ShouldBeOfType<BadRequestObjectResult>();
@@ -97,10 +175,10 @@ public class AnalyticsControllerTests {
         // Arrange
         var contentKey = Guid.NewGuid();
         IReadOnlyList<AnalyticsBreakdownItem> items = [new AnalyticsBreakdownItem("SE", 3, 4)];
-        A.CallTo(() => _queryService.GetBreakdownAsync(new AnalyticsQuery(_from, _to, contentKey), AnalyticsDimension.Country, 25, A<CancellationToken>._)).Returns(items);
+        A.CallTo(() => _queryService.GetBreakdownAsync(new AnalyticsQuery(_from, _to, contentKey), AnalyticsDimension.Country, new AnalyticsListRequest(25), A<CancellationToken>._)).Returns(items);
 
         // Act
-        var result = await CreateController().GetBreakdownAsync(_from, _to, AnalyticsDimension.Country, contentKey, 25, TestCancellationToken);
+        var result = await CreateController().GetBreakdownAsync(_from, _to, AnalyticsDimension.Country, contentKey, 25, null, null, TestCancellationToken);
 
         // Assert
         result.ShouldBeOfType<OkObjectResult>().Value.ShouldBe(items);

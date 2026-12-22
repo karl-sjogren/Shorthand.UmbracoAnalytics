@@ -16,6 +16,7 @@ public sealed record AnalyticsEvent {
     public long? PreviousDayVisitorHash { get; init; }
     public required string Path { get; init; }
     public Guid? ContentKey { get; init; }
+    public int? StatusCode { get; init; }
     public string? ReferrerSource { get; init; }
     public string? Country { get; init; }
     public string Device { get; init; } = UserAgentClassifier.Other;

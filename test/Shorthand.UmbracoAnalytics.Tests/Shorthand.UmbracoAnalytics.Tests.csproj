@@ -8,4 +8,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\Shorthand.UmbracoAnalytics\buildTransitive\appsettings-schema.Shorthand.UmbracoAnalytics.json"
+                      LogicalName="Shorthand.UmbracoAnalytics.Tests.Resources.appsettings-schema.Shorthand.UmbracoAnalytics.json" />
+  </ItemGroup>
+
 </Project>

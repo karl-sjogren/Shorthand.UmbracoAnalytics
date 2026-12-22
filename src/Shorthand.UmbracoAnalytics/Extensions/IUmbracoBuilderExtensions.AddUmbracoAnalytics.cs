@@ -47,6 +47,7 @@ public static partial class IUmbracoBuilderExtensions {
             builder.Services.AddSingleton<IClientIpResolver, ClientIpResolver>();
             builder.Services.AddSingleton<IDailySaltProvider, DailySaltProvider>();
             builder.Services.AddSingleton<ISessionTracker, SessionTracker>();
+            builder.Services.AddSingleton<ITrackerScriptProvider, TrackerScriptProvider>();
             builder.Services.AddSingleton<TrackerScriptEndpoint>();
             builder.Services.TryAddSingleton(TimeProvider.System);
 

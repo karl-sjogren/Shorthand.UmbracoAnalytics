@@ -44,9 +44,17 @@ export default {
     operatingSystems: 'Operating systems',
     operatingSystem: 'Operating system',
     entryPages: 'Entry pages',
+    statusCodes: 'Status codes',
+    statusCode: 'Status code',
+    errorPages: 'Error pages',
+    statusCodeAndPageviews: 'Status / Pageviews',
     direct: 'Direct / none',
     unknown: 'Unknown',
     noData: 'No data for this period yet.',
+    showAll: 'Show all',
+    search: 'Search',
+    noMatches: 'Nothing matches the search.',
+    loadMore: 'Load more',
     currentVisitors: 'current visitors',
     ignoreMyVisits: 'Ignore my visits in this browser'
   }

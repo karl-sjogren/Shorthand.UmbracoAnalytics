@@ -92,6 +92,7 @@ internal sealed class AnalyticsEventEndpoint : IDisposable {
             PreviousDayVisitorHash = salts.Previous is null ? null : VisitorHasher.ComputeHash(salts.Previous, host, clientIp, userAgent),
             Path = eventRequest.Path!,
             ContentKey = Guid.TryParse(eventRequest.ContentKey, out var contentKey) ? contentKey : null,
+            StatusCode = IsValidStatusCode(eventRequest.StatusCode) ? eventRequest.StatusCode : null,
             ReferrerSource = ReferrerNormalizer.GetSource(eventRequest.Referrer, eventRequest.UtmSource, host),
             Country = GetCountry(request, options.CountryHeader),
             Device = classification.Device,
@@ -142,6 +143,9 @@ internal sealed class AnalyticsEventEndpoint : IDisposable {
         && path.StartsWith('/', StringComparison.Ordinal)
         && !path.Contains('?', StringComparison.Ordinal)
         && !path.Contains('#', StringComparison.Ordinal);
+
+    internal static bool IsValidStatusCode(int? statusCode) =>
+        statusCode is >= 100 and <= 599;
 
     // Returns the number of bytes read, or null when the body is larger than MaxBodyLength
     private static async Task<int?> ReadBodyAsync(HttpRequest request, byte[] buffer, CancellationToken cancellationToken) {

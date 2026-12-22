@@ -19,9 +19,12 @@ export class ShorthandAnalyticsBarListElement extends UmbLitElement {
   @property()
   valueHeading = '';
 
+  @property({ attribute: false })
+  emptyMessage?: string;
+
   render() {
     if(this.items.length === 0) {
-      return html`<p class="empty">${this.localize.term('shorthandAnalytics_noData')}</p>`;
+      return html`<p class="empty">${this.emptyMessage ?? this.localize.term('shorthandAnalytics_noData')}</p>`;
     }
 
     const maximum = Math.max(...this.items.map(item => item.value));
@@ -34,13 +37,9 @@ export class ShorthandAnalyticsBarListElement extends UmbLitElement {
       <ol>
         ${this.items.map(item => html`
           <li>
-            <div class="row">
-              <span class="label" title=${item.label}>${item.label}</span>
-              <span class="value">
-                ${item.detail ? html`<span class="detail">${item.detail}</span>` : ''}
-                ${formatNumber(item.value)}
-              </span>
-            </div>
+            <span class="label" title=${item.label}>${item.label}</span>
+            <span class="detail">${item.detail ?? ''}</span>
+            <span class="value">${formatNumber(item.value)}</span>
             <div class="track">
               <div class="bar" style="width: ${maximum === 0 ? 0 : item.value / maximum * 100}%"></div>
             </div>
@@ -67,20 +66,21 @@ export class ShorthandAnalyticsBarListElement extends UmbLitElement {
         font-size: var(--uui-type-small-size);
       }
 
+      /* The rows share the list's columns, so details and values line up whatever the width of each number */
       ol {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        column-gap: var(--uui-size-space-3);
         margin: 0;
         padding: 0;
         list-style: none;
       }
 
       li {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
         margin-bottom: var(--uui-size-space-3);
-      }
-
-      .row {
-        display: flex;
-        gap: var(--uui-size-space-3);
-        justify-content: space-between;
       }
 
       .label {
@@ -90,16 +90,18 @@ export class ShorthandAnalyticsBarListElement extends UmbLitElement {
       }
 
       .value {
-        flex-shrink: 0;
+        text-align: right;
         font-variant-numeric: tabular-nums;
       }
 
       .detail {
-        margin-right: var(--uui-size-space-3);
+        text-align: right;
         color: var(--uui-color-text-alt);
+        font-variant-numeric: tabular-nums;
       }
 
       .track {
+        grid-column: 1 / -1;
         height: 4px;
         margin-top: var(--uui-size-space-1);
       }

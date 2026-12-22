@@ -1,0 +1,8 @@
+{
+  "appHost": {
+    "path": "Shorthand.UmbracoAnalytics.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.1"
+  }
+}

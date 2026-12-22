@@ -44,9 +44,17 @@ export default {
     operatingSystems: 'Operativsystem',
     operatingSystem: 'Operativsystem',
     entryPages: 'Ingångssidor',
+    statusCodes: 'Statuskoder',
+    statusCode: 'Statuskod',
+    errorPages: 'Felsidor',
+    statusCodeAndPageviews: 'Status / Sidvisningar',
     direct: 'Direkt / ingen',
     unknown: 'Okänd',
     noData: 'Ingen data för den här perioden än.',
+    showAll: 'Visa alla',
+    search: 'Sök',
+    noMatches: 'Inget matchar sökningen.',
+    loadMore: 'Visa fler',
     currentVisitors: 'besökare just nu',
     ignoreMyVisits: 'Ignorera mina besök i den här webbläsaren'
   }
