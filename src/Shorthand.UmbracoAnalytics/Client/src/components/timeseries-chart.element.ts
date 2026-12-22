@@ -59,9 +59,11 @@ export class ShorthandAnalyticsTimeseriesChartElement extends UmbLitElement {
         <ul class="legend">
           ${series.map(item => html`<li><span class="swatch ${item.className}"></span>${this.localize.term(item.labelKey)}</li>`)}
         </ul>
-        <uui-button compact look="secondary" @click=${this.#toggleTable}>
-          ${this.localize.term(this._showTable ? 'shorthandAnalytics_showChart' : 'shorthandAnalytics_showTable')}
-        </uui-button>
+        <uui-button
+          compact
+          look="secondary"
+          label=${this.localize.term(this._showTable ? 'shorthandAnalytics_showChart' : 'shorthandAnalytics_showTable')}
+          @click=${this.#toggleTable}></uui-button>
       </div>
       ${this._showTable ? this.#renderTable() : this.#renderChart()}
     `;
