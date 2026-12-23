@@ -4,6 +4,8 @@
     <!-- Umbraco backoffice files are precompressed, don't let dotnet compress them again -->
     <CompressionEnabled>false</CompressionEnabled>
     <IsPackable>false</IsPackable>
+    <!-- The startup code is shared between the sites -->
+    <RootNamespace>Shorthand.UmbracoAnalytics.Site</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

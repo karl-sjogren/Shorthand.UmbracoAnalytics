@@ -11,11 +11,12 @@ internal static partial class IDistributedApplicationBuilderExtensions {
     public static IDistributedApplicationBuilder AddAnalyticsSeeder(
             this IDistributedApplicationBuilder builder,
             IResourceBuilder<DotnetProjectResource> umbracoProject,
-            IResourceBuilder<SqlServerDatabaseResource> sqlDatabase) {
+            IResourceBuilder<SqlServerDatabaseResource> sqlDatabase,
+            string seederName) {
         // Filled in by the seed command right before it starts the seeder
         string[] seederArguments = [];
 
-        var seeder = builder.AddDotnetProject("umbraco-analytics-seeder", "../../tools/Shorthand.UmbracoAnalytics.Seeder/Shorthand.UmbracoAnalytics.Seeder.csproj")
+        var seeder = builder.AddDotnetProject(seederName, "../../tools/Shorthand.UmbracoAnalytics.Seeder/Shorthand.UmbracoAnalytics.Seeder.csproj")
             .WithExplicitStart()
             .WithParentRelationship(umbracoProject)
             .WithReference(sqlDatabase)
@@ -46,10 +47,10 @@ internal static partial class IDistributedApplicationBuilderExtensions {
                     return result;
                 }
 
-                return CommandResults.Success("The seeder has started, follow its progress in the umbraco-analytics-seeder logs.");
+                return CommandResults.Success($"The seeder has started, follow its progress in the {seederName} logs.");
             },
             new CommandOptions {
-                Description = "Fills the analytics tables with generated page views for the published content.",
+                Description = "Fills the analytics tables with generated page views for the published content, and for made-up pages when there is little of it.",
                 IconName = "DatabaseArrowUp",
                 UpdateState = context => context.ResourceSnapshot.State?.Text == KnownResourceStates.Running ? ResourceCommandState.Enabled : ResourceCommandState.Disabled,
                 Arguments = [

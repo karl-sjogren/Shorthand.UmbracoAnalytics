@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Umbraco backoffice files are precompressed, don't let dotnet compress them again -->
+    <CompressionEnabled>false</CompressionEnabled>
+    <IsPackable>false</IsPackable>
+    <!-- The startup code is shared between the sites -->
+    <RootNamespace>Shorthand.UmbracoAnalytics.Site</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Shares its startup code with the Umbraco 19 site, but has its own content root -->
+  <ItemGroup>
+    <Compile Include="..\Shorthand.UmbracoAnalytics.Site.Umbraco19\Program.cs" Link="Program.cs" />
+    <Compile Include="..\Shorthand.UmbracoAnalytics.Site.Umbraco19\Extensions\*.cs" LinkBase="Extensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shorthand.UmbracoAnalytics\Shorthand.UmbracoAnalytics.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Azure.Storage.Blobs" />
+    <PackageReference Include="Umbraco.Cms" />
+    <PackageReference Include="Umbraco.StorageProviders.AzureBlob" />
+    <PackageReference Include="Umbraco.StorageProviders.AzureBlob.ImageSharp" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Razor files are needed for the backoffice to work correctly -->
+    <CopyRazorGenerateFilesToPublishDirectory>true</CopyRazorGenerateFilesToPublishDirectory>
+  </PropertyGroup>
+
+  <!-- The version has to be a global property to reach the package project, the app host sets it when it builds the site -->
+  <Target Name="ValidateSiteUmbracoVersion" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(UmbracoMajorVersion)' != '17'" Text="Start this site from the app host, or build it with -p:UmbracoMajorVersion=17." />
+  </Target>
+
+</Project>

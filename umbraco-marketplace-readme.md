@@ -16,10 +16,17 @@ third-party service, no cookies, and no IP addresses or user agents are stored.
 
 ## Getting started
 
-Install the package:
+Install the package. Its major version has to match your Umbraco version:
 
 ```shell
-dotnet add package Shorthand.UmbracoAnalytics
+# Umbraco 19
+dotnet add package Shorthand.UmbracoAnalytics --version 19.0.1
+
+# Umbraco 18
+dotnet add package Shorthand.UmbracoAnalytics --version 18.0.0
+
+# Umbraco 17
+dotnet add package Shorthand.UmbracoAnalytics --version 17.0.0
 ```
 
 Add the tag helper to `_ViewImports.cshtml`:

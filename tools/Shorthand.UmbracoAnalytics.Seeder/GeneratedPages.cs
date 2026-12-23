@@ -1,7 +1,7 @@
 namespace Shorthand.UmbracoAnalytics.Seeder;
 
 /// <summary>
-/// A made-up blog, used when the database has no Umbraco content.
+/// A made-up blog, used when the database has little or no Umbraco content.
 /// </summary>
 internal static class GeneratedPages {
     private const int _tagCount = 12;

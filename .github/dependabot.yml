@@ -61,6 +61,8 @@ updates:
       - dependency-name: "@umbraco-cms/backoffice"
         update-types:
           - "version-update:semver-major"
+      # Pinned to the oldest supported Umbraco 17 version, for the type check
+      - dependency-name: "backoffice-17"
     groups:
       vite:
         patterns:

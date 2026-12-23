@@ -1,7 +1,13 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Shorthand.UmbracoAnalytics.AppHost/Shorthand.UmbracoAnalytics.AppHost.csproj" />
-    <Project Path="src/Shorthand.UmbracoAnalytics.Site/Shorthand.UmbracoAnalytics.Site.csproj" />
+    <Project Path="src/Shorthand.UmbracoAnalytics.Site.Umbraco17/Shorthand.UmbracoAnalytics.Site.Umbraco17.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="src/Shorthand.UmbracoAnalytics.Site.Umbraco18/Shorthand.UmbracoAnalytics.Site.Umbraco18.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="src/Shorthand.UmbracoAnalytics.Site.Umbraco19/Shorthand.UmbracoAnalytics.Site.Umbraco19.csproj" />
     <Project Path="src/Shorthand.UmbracoAnalytics/Shorthand.UmbracoAnalytics.csproj" />
   </Folder>
   <Folder Name="/test/">

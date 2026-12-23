@@ -1,13 +1,7 @@
-using Aspire.Hosting.Dotnet;
-
 namespace Shorthand.UmbracoAnalytics.AppHost.Extensions;
 
 internal static partial class IDistributedApplicationBuilderExtensions {
-    public static IDistributedApplicationBuilder AddSqlServer(
-            this IDistributedApplicationBuilder builder,
-            IResourceBuilder<DotnetProjectResource> umbracoProject,
-            string serverName,
-            string databaseName) {
+    public static IResourceBuilder<SqlServerServerResource> AddUmbracoSqlServer(this IDistributedApplicationBuilder builder, string serverName) {
         var sqlServer = builder.AddSqlServer(serverName)
             .WithDataVolume()
             .WithLifetime(ContainerLifetime.Persistent)
@@ -28,16 +22,6 @@ internal static partial class IDistributedApplicationBuilderExtensions {
             });
         }, serverName + "-dbgate");
 
-        var sqlDatabase = sqlServer
-            .AddDatabase(databaseName);
-
-        umbracoProject
-            .WithReference(sqlDatabase)
-            .WaitFor(sqlDatabase)
-            .WithEnvironment("ConnectionStrings__umbracoDbDSN", sqlDatabase);
-
-        builder.AddAnalyticsSeeder(umbracoProject, sqlDatabase);
-
-        return builder;
+        return sqlServer;
     }
 }

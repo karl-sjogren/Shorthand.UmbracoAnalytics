@@ -12,6 +12,8 @@
     <Features Condition="'$(UmbracoMajorVersion)' == '19'">runtime-async=on</Features>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Keeps the variants apart, so they can be built and run side by side -->
+    <ArtifactsPath Condition="'$(ArtifactsPath)' == '' And '$(UmbracoMajorVersion)' != '19'">$(MSBuildThisFileDirectory)variants/umbraco-$(UmbracoMajorVersion)</ArtifactsPath>
     <UserSecretsId>2ddf54d3-a4ce-480b-a521-0b26c13cf34f</UserSecretsId>
   </PropertyGroup>
 
