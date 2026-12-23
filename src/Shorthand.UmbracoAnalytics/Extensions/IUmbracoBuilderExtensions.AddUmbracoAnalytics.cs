@@ -1,14 +1,14 @@
+#if UMBRACO_17
+using Microsoft.AspNetCore.Builder;
+#endif
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using Shorthand.UmbracoAnalytics.Api;
 using Shorthand.UmbracoAnalytics.Collection;
 using Shorthand.UmbracoAnalytics.Data;
 using Shorthand.UmbracoAnalytics.Processing;
 using Shorthand.UmbracoAnalytics.Reporting;
-using Umbraco.Cms.Api.Common.OpenApi;
-using Umbraco.Cms.Api.Management.OpenApi;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Persistence.EFCore;
@@ -55,14 +55,16 @@ public static partial class IUmbracoBuilderExtensions {
             builder.Services.AddHostedService<AnalyticsWriterBackgroundService>();
 
             builder.Services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("ShorthandUmbracoAnalytics") {
+#if UMBRACO_17
+                Endpoints = app => app.UseEndpoints(endpoints => endpoints.MapUmbracoAnalytics())
+#else
                 PreMapEndpoints = endpoints => endpoints.MapUmbracoAnalytics()
+#endif
             }));
 
             builder.AddNotificationAsyncHandler<UmbracoApplicationStartingNotification, MigrateAnalyticsDatabaseHandler>();
 
-            builder.AddBackOfficeOpenApiDocument(AnalyticsController.ApiName, document => document
-                .WithTitle("Shorthand Umbraco Analytics")
-                .WithBackOfficeAuthentication());
+            builder.AddAnalyticsOpenApiDocument();
 
             return builder;
         }

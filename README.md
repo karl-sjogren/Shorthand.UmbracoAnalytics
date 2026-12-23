@@ -14,6 +14,11 @@ The package major version follows the Umbraco major it supports:
 | Package | Umbraco CMS | .NET |
 | ------- | ----------- | ---- |
 | 19.x    | 19.x        | 11   |
+| 18.x    | 18.1+       | 10   |
+| 17.x    | 17.6+ (LTS) | 10   |
+
+Earlier 17 and 18 versions aren't supported. They have a bug where background jobs that use the database
+at the same time can stop the site, which Umbraco fixed in 17.6 and 18.1.
 
 ## What you get
 
@@ -274,19 +279,27 @@ seeds 40,000 page views in about five seconds, so millions of rows are feasible 
 To add a migration:
 
 ```shell
+$env:UmbracoMajorVersion = 17
+dotnet restore src/Shorthand.UmbracoAnalytics
 dotnet ef migrations add <Name> --project src/Shorthand.UmbracoAnalytics --context AnalyticsDbContext --output-dir Data/Migrations/SqlServer
+Remove-Item Env:UmbracoMajorVersion
 ```
 
+Always generate migrations with the oldest supported Umbraco major. All variants share the same migrations, and
+the files a newer EF Core version generates don't compile with an older one.
+
 The backoffice uses a small hand-written API client in `Client/src/api`. A client generated with
-hey-api from `/umbraco/openapi/shorthand-umbraco-analytics.json` could replace it once the API grows.
+hey-api from `/umbraco/openapi/shorthand-umbraco-analytics.json` (Umbraco 18 and later) could replace it once the API grows.
 
 The build is set up for one package variant per Umbraco major through the `UmbracoMajorVersion`
-MSBuild property. Umbraco 19 is currently the only supported value and the default. The package
-dependency range is `[19.0.0, 20.0.0)`.
+MSBuild property, which can be 17, 18 or 19 (the default). Pass it to restore, build, test and pack, for example
+`-p:UmbracoMajorVersion=17`. The minimum Umbraco versions are in `Directory.Packages.props`. The backoffice
+client is the same for all variants.
 
 ## Releasing
 
-Maintain the `Version` value in `Directory.Build.props`. After the release commit reaches `main`,
+Maintain the `Version` value for each Umbraco major in `Directory.Build.props`. Each major is released with its
+own tag. After the release commit reaches `main`,
 create and push the matching version tag, for example `19.0.0`. The tag must match the configured
 version and point to a commit on `main`. CI runs the tests, builds the client, packs and publishes the
 package, then creates the GitHub release. Protect release tags and configure NuGet trusted publishing

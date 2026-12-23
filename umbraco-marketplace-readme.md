@@ -39,7 +39,7 @@ the figures.
 
 ## Good to know
 
-- **Requires Umbraco 19 and SQL Server.** The tables aren't created on other databases, such as SQLite.
+- **Requires SQL Server and Umbraco 17.6, 18.1 or 19.0, or later.** The tables aren't created on other databases, such as SQLite.
 - **Visitors are counted per day.** The identifier changes daily to protect privacy, so someone who visits on
   three days counts as three visitors in a weekly or monthly figure.
 - **Countries need a header from your host or CDN**, such as `CF-IPCountry` from Cloudflare.

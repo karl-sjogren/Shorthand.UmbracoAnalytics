@@ -140,7 +140,7 @@ internal sealed class AnalyticsEventEndpoint : IDisposable {
     internal static bool IsValidPath([NotNullWhen(true)] string? path) =>
         !string.IsNullOrWhiteSpace(path)
         && path.Length <= MaxPathLength
-        && path.StartsWith('/', StringComparison.Ordinal)
+        && path[0] == '/'
         && !path.Contains('?', StringComparison.Ordinal)
         && !path.Contains('#', StringComparison.Ordinal);
 

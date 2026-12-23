@@ -16,12 +16,8 @@
     <PackageVersion Include="FakeItEasy.Analyzer.CSharp" Version="6.1.1" />
     <PackageVersion Include="FakeItEasy" Version="9.0.1" />
     <PackageVersion Include="GitHubActionsTestLogger" Version="3.0.6" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="[11.0.1, 12.0.0)" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="[11.0.1, 12.0.0)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="[11.0.1, 12.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.1.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
@@ -30,12 +26,48 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
+  <!-- Follows the .NET version of the Umbraco major -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="[10.0.10, 11.0.0)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="[10.0.10, 11.0.0)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="[10.0.10, 11.0.0)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="[11.0.1, 12.0.0)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="[11.0.1, 12.0.0)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="[11.0.1, 12.0.0)" />
+  </ItemGroup>
+  <!-- Not for the package, transitive pinning would make it a direct dependency there -->
+  <ItemGroup Condition="'$(IsPackable)' == 'false'">
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" Condition="'$(TargetFramework)' == 'net11.0'" />
+  </ItemGroup>
   <!--
     Test only. Umbraco.Cms.Persistence.EFCore depends on Sqlite transitively, so with transitive pinning a
     version here would otherwise become a direct dependency of the package.
   -->
   <ItemGroup Condition="'$(IsTestProject)' == 'true'">
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.10" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" Condition="'$(TargetFramework)' == 'net11.0'" />
+  </ItemGroup>
+  <!-- Before 17.6 and 18.1 background services could share an ambient scope, which made Umbraco stop the site -->
+  <ItemGroup Condition="'$(UmbracoMajorVersion)' == '17'">
+    <PackageVersion Include="Umbraco.Cms" Version="[17.6.0, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[17.6.0, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[17.6.0, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Persistence.EFCore" Version="[17.6.0, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[17.6.0, 18.0.0)" />
+    <PackageVersion Include="Umbraco.StorageProviders.AzureBlob" Version="[17.2.0, 18.0.0)" />
+    <PackageVersion Include="Umbraco.StorageProviders.AzureBlob.ImageSharp" Version="[17.2.0, 18.0.0)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UmbracoMajorVersion)' == '18'">
+    <PackageVersion Include="Umbraco.Cms" Version="[18.1.0, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[18.1.0, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[18.1.0, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Persistence.EFCore" Version="[18.1.0, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[18.1.0, 19.0.0)" />
+    <PackageVersion Include="Umbraco.StorageProviders.AzureBlob" Version="[18.1.0, 19.0.0)" />
+    <PackageVersion Include="Umbraco.StorageProviders.AzureBlob.ImageSharp" Version="[18.1.0, 19.0.0)" />
   </ItemGroup>
   <ItemGroup Condition="'$(UmbracoMajorVersion)' == '19'">
     <PackageVersion Include="Umbraco.Cms" Version="[19.0.0, 20.0.0)" />
