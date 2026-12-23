@@ -17,10 +17,12 @@ import type {
 
 type QueryParameters = Record<string, string | number | undefined>;
 
+type TokenAuthContext = { getLatestToken: () => Promise<string> };
+
 export const apiBasePath = '/umbraco/management/api/v1/shorthand-umbraco-analytics';
 
 /**
- * Calls the analytics Management API with the backoffice's cookie authentication.
+ * Calls the analytics Management API with the backoffice's authentication.
  * Failed requests show the backoffice's error notification and resolve to undefined.
  */
 export class AnalyticsRepository extends UmbControllerBase {
@@ -72,9 +74,14 @@ export class AnalyticsRepository extends UmbControllerBase {
       }
     }
 
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if(hasLatestToken(authContext)) {
+      headers.Authorization = `Bearer ${await authContext.getLatestToken()}`;
+    }
+
     const response = await fetch(url, {
       credentials: configuration?.credentials ?? 'include',
-      headers: { Accept: 'application/json' }
+      headers
     });
 
     if(!response.ok) {
@@ -85,3 +92,7 @@ export class AnalyticsRepository extends UmbControllerBase {
     return { data: await response.json() as T };
   }
 }
+
+// Umbraco 17 and 18 require a bearer token next to the cookie, Umbraco 19 only uses the cookie and has no token
+const hasLatestToken = (authContext: unknown): authContext is TokenAuthContext =>
+  typeof (authContext as Partial<TokenAuthContext> | undefined)?.getLatestToken === 'function';

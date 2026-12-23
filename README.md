@@ -14,6 +14,11 @@ The package major version follows the Umbraco major it supports:
 | Package | Umbraco CMS | .NET |
 | ------- | ----------- | ---- |
 | 19.x    | 19.x        | 11   |
+| 18.x    | 18.1+       | 10   |
+| 17.x    | 17.6+ (LTS) | 10   |
+
+Earlier 17 and 18 versions aren't supported. They have a bug where background jobs that use the database
+at the same time can stop the site, which Umbraco fixed in 17.6 and 18.1.
 
 ## What you get
 
@@ -171,8 +176,17 @@ but it's worth knowing what the numbers do and don't mean.
 
 ## Installation
 
+The major version of the package has to match your Umbraco version:
+
 ```shell
-dotnet add package Shorthand.UmbracoAnalytics
+# Umbraco 19
+dotnet add package Shorthand.UmbracoAnalytics --version 19.0.2
+
+# Umbraco 18
+dotnet add package Shorthand.UmbracoAnalytics --version 18.0.0
+
+# Umbraco 17
+dotnet add package Shorthand.UmbracoAnalytics --version 17.0.0
 ```
 
 1. A composer registers everything, including the database migrations, which run at startup.
@@ -238,6 +252,9 @@ yarn test
 yarn build   # or `yarn watch` to rebuild the backoffice bundle on change
 ```
 
+`yarn build` type checks the client twice: against the newest supported backoffice, and against the oldest one
+(17.6) with `typecheck-umbraco17.mjs`. The second check catches the use of anything that doesn't exist there.
+
 Then build, test and pack the .NET solution:
 
 ```shell
@@ -246,6 +263,27 @@ dotnet build Shorthand.UmbracoAnalytics.slnx --no-restore
 dotnet test Shorthand.UmbracoAnalytics.slnx --no-build
 dotnet pack src\Shorthand.UmbracoAnalytics\Shorthand.UmbracoAnalytics.csproj --no-restore
 ```
+
+### Test sites
+
+`src/Shorthand.UmbracoAnalytics.AppHost` is an Aspire host that starts SQL Server, Azure storage, the client build in
+watch mode and a test site. It needs a container runtime such as Docker.
+
+```shell
+dotnet run --project src/Shorthand.UmbracoAnalytics.AppHost
+```
+
+There is one site per supported Umbraco major, each with its own database and media container. The Umbraco 19 site
+starts right away. Start the others from the Aspire dashboard when you need them.
+
+| Resource | Umbraco | Backoffice |
+|---|---|---|
+| `umbraco-analytics-site-19` | 19 | <https://localhost:44384/umbraco> |
+| `umbraco-analytics-site-18` | 18 | <https://umbraco18.dev.localhost:44318/umbraco> |
+| `umbraco-analytics-site-17` | 17 | <https://umbraco17.dev.localhost:44317/umbraco> |
+
+Log in with `analytics@example.com` and `password123!`. The sites have separate host names so you can be logged in to all
+of them at once. The **Seed analytics data** command on each site fills its database.
 
 ### Test data
 
@@ -266,7 +304,7 @@ dotnet run --project tools/Shorthand.UmbracoAnalytics.Seeder -- --connection-str
 | `--time-zone` | `UTC` | Should match the site's `UmbracoAnalytics:TimeZone`, since it decides which day each row belongs to. |
 | `--seed` | random | Makes the generated data repeatable. |
 | `--clear` | `false` | Pass `--clear true` to delete all existing sessions and page views first. |
-| `--umbraco-content` | `true` | Uses the published documents in the database as pages, so the Analytics tab on documents shows data too. Paths follow Umbraco's default routing below the first root. When the database has no Umbraco content, or with `--umbraco-content false`, a made-up blog is used instead. |
+| `--umbraco-content` | `true` | Uses the published documents in the database as pages, so the Analytics tab on documents shows data too. Paths follow Umbraco's default routing below the first root. A site with fewer than 20 documents also gets the pages of a made-up blog, so the overview looks realistic. With `--umbraco-content false` only the made-up blog is used. |
 
 The seeder applies the analytics migrations itself, so it also works on an empty database. On LocalDB it
 seeds 40,000 page views in about five seconds, so millions of rows are feasible too.
@@ -274,19 +312,28 @@ seeds 40,000 page views in about five seconds, so millions of rows are feasible 
 To add a migration:
 
 ```shell
+$env:UmbracoMajorVersion = 17
+dotnet restore src/Shorthand.UmbracoAnalytics
 dotnet ef migrations add <Name> --project src/Shorthand.UmbracoAnalytics --context AnalyticsDbContext --output-dir Data/Migrations/SqlServer
+Remove-Item Env:UmbracoMajorVersion
 ```
 
+Always generate migrations with the oldest supported Umbraco major. All variants share the same migrations, and
+the files a newer EF Core version generates don't compile with an older one.
+
 The backoffice uses a small hand-written API client in `Client/src/api`. A client generated with
-hey-api from `/umbraco/openapi/shorthand-umbraco-analytics.json` could replace it once the API grows.
+hey-api from `/umbraco/openapi/shorthand-umbraco-analytics.json` (Umbraco 18 and later) could replace it once the API grows.
 
 The build is set up for one package variant per Umbraco major through the `UmbracoMajorVersion`
-MSBuild property. Umbraco 19 is currently the only supported value and the default. The package
-dependency range is `[19.0.0, 20.0.0)`.
+MSBuild property, which can be 17, 18 or 19 (the default). Pass it to restore, build, test and pack, for example
+`-p:UmbracoMajorVersion=17`. The minimum Umbraco versions are in `Directory.Packages.props`. The backoffice
+client is the same for all variants.
 
 ## Releasing
 
-Maintain the `Version` value in `Directory.Build.props`. After the release commit reaches `main`,
+Maintain the `Version` value for each Umbraco major in `Directory.Build.props`, and update the install commands in
+`README.md` and `umbraco-marketplace-readme.md` to match. Each major is released with its
+own tag. After the release commit reaches `main`,
 create and push the matching version tag, for example `19.0.0`. The tag must match the configured
 version and point to a commit on `main`. CI runs the tests, builds the client, packs and publishes the
 package, then creates the GitHub release. Protect release tags and configure NuGet trusted publishing

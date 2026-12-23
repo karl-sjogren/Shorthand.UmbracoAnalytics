@@ -1,0 +1,6 @@
+# Umbraco runtime files
+umbraco/Data/
+umbraco/Logs/
+umbraco/mediacache/
+umbraco/models/
+wwwroot/media/

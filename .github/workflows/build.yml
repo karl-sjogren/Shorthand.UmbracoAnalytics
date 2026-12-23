@@ -9,6 +9,8 @@ on:
       - 'feature/**'
       - 'hotfix/**'
     tags:
+      - '17.*'
+      - '18.*'
       - '19.*'
     paths-ignore:
       - 'README.md'
@@ -104,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        umbraco: [19]
+        umbraco: [17, 18, 19]
 
     # The tracker script is embedded in the assembly and tested, so the client has to be built first
     needs: [ client-build ]
@@ -116,6 +118,8 @@ jobs:
     - name: Install .NET
       uses: actions/setup-dotnet@v6
       with:
+        # The runtime for the Umbraco 17 and 18 tests, the SDK comes from global.json
+        dotnet-version: 10.0.x
         global-json-file: global.json
 
     - name: Download client artifacts
@@ -199,7 +203,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        umbraco: [19]
+        umbraco: [17, 18, 19]
 
     needs: [ net-test, client-build ]
 
@@ -254,7 +258,7 @@ jobs:
       run: |
         tag="${GITHUB_REF_NAME}"
         # Major must be a supported Umbraco variant; an optional prerelease suffix (e.g. 19.0.0-rc3) is allowed.
-        if [[ ! "$tag" =~ ^(19)\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+        if [[ ! "$tag" =~ ^(17|18|19)\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
           echo "Invalid release tag: $tag" >&2
           exit 1
         fi

@@ -417,3 +417,6 @@ umbraco-package-schema.json
 
 # Playwright MCP output
 .playwright-mcp/
+
+# Build output for the Umbraco 17 and 18 variants
+/variants/

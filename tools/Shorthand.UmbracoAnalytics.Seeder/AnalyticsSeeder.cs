@@ -80,17 +80,11 @@ public class AnalyticsSeeder : IAnalyticsSeeder {
     }
 
     private async Task<IReadOnlyList<SeedPage>> GetPagesAsync(SeederOptions options, Random random, CancellationToken cancellationToken) {
-        if(options.UseUmbracoContent) {
-            var umbracoPages = await _umbracoPageReader.GetPagesAsync(cancellationToken);
-            if(umbracoPages.Count > 0) {
-                _logger.LogInformation("Using {PageCount} published Umbraco documents as pages.", umbracoPages.Count);
+        var umbracoPages = options.UseUmbracoContent ? await _umbracoPageReader.GetPagesAsync(cancellationToken) : [];
+        var pages = SeedPageRanking.Create(umbracoPages, random);
 
-                return umbracoPages;
-            }
+        _logger.LogInformation("Using {UmbracoPageCount} published Umbraco documents and {GeneratedPageCount} made-up pages.", umbracoPages.Count, pages.Count - umbracoPages.Count);
 
-            _logger.LogInformation("Found no published Umbraco documents, using generated pages instead.");
-        }
-
-        return GeneratedPages.Create(random);
+        return pages;
     }
 }

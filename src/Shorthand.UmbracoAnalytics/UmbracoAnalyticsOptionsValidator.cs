@@ -7,8 +7,8 @@ internal sealed class UmbracoAnalyticsOptionsValidator : IValidateOptions<Umbrac
         var failures = new List<string>();
 
         if(string.IsNullOrWhiteSpace(options.EndpointBasePath)
-            || !options.EndpointBasePath.StartsWith('/', StringComparison.Ordinal)
-            || options.EndpointBasePath.EndsWith('/', StringComparison.Ordinal)) {
+            || options.EndpointBasePath[0] != '/'
+            || options.EndpointBasePath[^1] == '/') {
             failures.Add($"{nameof(UmbracoAnalyticsOptions.EndpointBasePath)} must start with a slash and must not end with one.");
         }
 

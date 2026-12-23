@@ -1,0 +1,30 @@
+{
+  "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
+  "Title": "Cookieless analytics",
+  "Description": "Cookieless, privacy-friendly analytics that run inside your Umbraco site. See visitors, page views, sources and time on page in the backoffice, without a third-party service.",
+  "Category": "Analytics & Insights",
+  "AuthorDetails": {
+    "Name": "Karl-Johan Sjögren",
+    "Url": "https://karl-sjogren.com/",
+    "ImageUrl": "https://github.com/karl-sjogren.png"
+  },
+  "Tags": ["analytics", "statistics", "privacy", "cookieless", "dashboard", "backoffice"],
+  "LicenseTypes": ["Free"],
+  "PackageType": "Package",
+  "DocumentationUrl": "https://github.com/karl-sjogren/Shorthand.UmbracoAnalytics#readme",
+  "IssueTrackerUrl": "https://github.com/karl-sjogren/Shorthand.UmbracoAnalytics/issues",
+  "Screenshots": [
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/karl-sjogren/Shorthand.UmbracoAnalytics/refs/heads/develop/resources/marketplace/dashboard.png",
+      "Caption": "The Analytics dashboard in the Content section, with sample data."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/karl-sjogren/Shorthand.UmbracoAnalytics/refs/heads/develop/resources/marketplace/top-lists.png",
+      "Caption": "Visitors and page views over time, with top pages, sources and countries."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/karl-sjogren/Shorthand.UmbracoAnalytics/refs/heads/develop/resources/marketplace/devices-and-errors.png",
+      "Caption": "Devices, browsers, operating systems, entry pages, status codes and error pages."
+    }
+  ]
+}

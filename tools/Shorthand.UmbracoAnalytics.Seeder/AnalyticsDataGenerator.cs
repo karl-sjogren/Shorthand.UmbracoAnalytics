@@ -101,10 +101,8 @@ internal sealed class AnalyticsDataGenerator {
         _timeZone = timeZone;
         _hasSinglePage = pages.Count == 1;
 
-        // The first page (the start page) stays the most popular, the rest get a random rank in a long tail
-        var ranked = pages.ToArray();
-        random.Shuffle(ranked.AsSpan(1));
-        _pages = new WeightedPicker<SeedPage>(ranked.Select((page, rank) => (page, 1 / Math.Pow(rank + 1, 1.1))));
+        // The pages come in order of popularity, with a long tail
+        _pages = new WeightedPicker<SeedPage>(pages.Select((page, rank) => (page, 1 / Math.Pow(rank + 1, 1.1))));
     }
 
     /// <summary>

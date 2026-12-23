@@ -15,18 +15,23 @@
     <PackageTags>umbraco umbraco-marketplace analytics statistics privacy cookieless</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../resources/icon.png" Pack="true" PackagePath="/" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Registers the appsettings JSON schema with Umbraco in the consuming site -->
     <Content Remove="buildTransitive\**" />
     <None Remove="buildTransitive\**" />
-    <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="buildTransitive\*.json" Pack="true" PackagePath="buildTransitive\" />
+    <!-- The SDK packs a file for the static web assets with one of these names, .props on .NET 10 and .targets on .NET 11 -->
+    <None Include="buildTransitive\*.targets" Pack="true" PackagePath="buildTransitive\" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <None Include="buildTransitive\*.props" Pack="true" PackagePath="buildTransitive\" Condition="'$(TargetFramework)' != 'net10.0'" />
   </ItemGroup>
 
   <!-- Central package management - no versions -->
@@ -44,9 +49,9 @@
     <!--
       Taken as a direct dependency since the composer registers an OpenAPI document, and the
       Microsoft.AspNetCore.OpenApi/Microsoft.OpenApi versions must match the host site or the
-      document fails to appear.
+      document fails to appear. Umbraco 17 uses Swashbuckle instead, which it brings itself.
     -->
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Condition="'$(UmbracoMajorVersion)' != '17'" />
   </ItemGroup>
 
   <ItemGroup>

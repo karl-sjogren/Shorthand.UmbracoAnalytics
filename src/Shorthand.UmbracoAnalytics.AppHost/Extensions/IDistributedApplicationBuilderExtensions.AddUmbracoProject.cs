@@ -1,10 +1,16 @@
+using System.Globalization;
 using Aspire.Hosting.Dotnet;
 
 namespace Shorthand.UmbracoAnalytics.AppHost.Extensions;
 
 internal static partial class IDistributedApplicationBuilderExtensions {
-    public static IResourceBuilder<DotnetProjectResource> AddUmbracoProject(this IDistributedApplicationBuilder builder, string projectName) {
-        var project = builder.AddDotnetProject(projectName, "../Shorthand.UmbracoAnalytics.Site/Shorthand.UmbracoAnalytics.Site.csproj")
+    public static IResourceBuilder<DotnetProjectResource> AddUmbracoProject(
+            this IDistributedApplicationBuilder builder,
+            string resourceName,
+            string projectName,
+            int umbracoMajorVersion) {
+        var project = builder.AddDotnetProject(resourceName, $"../{projectName}/{projectName}.csproj")
+            .WithBuildEnvironment("UmbracoMajorVersion", umbracoMajorVersion.ToString(CultureInfo.InvariantCulture))
             .WithExternalHttpEndpoints()
             .WithEnvironment("Umbraco__CMS__Unattended__InstallUnattended", bool.TrueString)
             .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserName", "analytics")
