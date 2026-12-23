@@ -20,7 +20,7 @@ Install the package. Its major version has to match your Umbraco version:
 
 ```shell
 # Umbraco 19
-dotnet add package Shorthand.UmbracoAnalytics --version 19.0.1
+dotnet add package Shorthand.UmbracoAnalytics --version 19.0.2
 
 # Umbraco 18
 dotnet add package Shorthand.UmbracoAnalytics --version 18.0.0
