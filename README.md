@@ -197,7 +197,7 @@ dotnet add package Shorthand.UmbracoAnalytics --version 17.0.0
    ```
 
    ```cshtml
-   <umbraco-analytics-script nonce="@Context.GetCspNonce()" />
+   <umbraco-analytics-script />
    ```
 
    The tag renders nothing in preview mode or when analytics is disabled. The `nonce` attribute is
