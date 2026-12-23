@@ -21,7 +21,7 @@
     "backoffice-17": "npm:@umbraco-cms/backoffice@17.6.0",
     "jsdom": "^31.0.1",
     "lit": "^3.3.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
