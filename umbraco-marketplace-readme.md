@@ -44,6 +44,24 @@ Then add the script to your layout:
 The database tables are created at startup. Open the Content section and pick the **Analytics** tab to see
 the figures.
 
+## Configuration
+
+The defaults work for most sites. Settings go in the `UmbracoAnalytics` section of `appsettings.json`:
+
+```json
+"UmbracoAnalytics": {
+  "TimeZone": "Europe/Stockholm",
+  "RetentionDays": 730
+}
+```
+
+| Setting | Default | Description |
+|---|---|---|
+| `TimeZone` | `UTC` | IANA time zone that decides when a day starts. |
+| `RetentionDays` | `null` | When set, data older than this many days is deleted. |
+| `ClientIpHeaders` | `["CF-Connecting-IP", "X-Forwarded-For"]` | Headers checked, in order, for the visitor's IP address. |
+| `CountryHeader` | `CF-IPCountry` | Header with the visitor's country code. |
+
 ## Good to know
 
 - **Requires SQL Server and Umbraco 17.6, 18.1 or 19.0, or later.** The tables aren't created on other databases, such as SQLite.
@@ -54,5 +72,5 @@ the figures.
   millions of page views.
 - **Single-page apps aren't supported.** Only full page loads are tracked.
 
-The [full documentation](https://github.com/karl-sjogren/Shorthand.UmbracoAnalytics#readme) covers configuration,
+The [full documentation](https://github.com/karl-sjogren/Shorthand.UmbracoAnalytics#readme) covers all settings,
 what is stored, how visitors are counted and all the limitations.

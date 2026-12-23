@@ -1,6 +1,6 @@
 {
   "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
-  "Title": "Cookieless analytics",
+  "Title": "Shorthand Cookieless analytics",
   "Description": "Cookieless, privacy-friendly analytics that run inside your Umbraco site. See visitors, page views, sources and time on page in the backoffice, without a third-party service.",
   "Category": "Analytics & Insights",
   "AuthorDetails": {
